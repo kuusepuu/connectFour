@@ -1,3 +1,5 @@
+using BLL;
+
 namespace MenuSystem;
 
 public class PlayerColorMenu
@@ -16,63 +18,73 @@ public class PlayerColorMenu
     public static Menu Create()
     {
         var menu = new Menu("Player Color Setup", EMenuLevel.Deep);
-        RebuildMenuItems(menu);
+
+        // Add menu items with placeholder labels; will be updated immediately
+        menu.AddMenuItem("", () =>
+        {
+            GameState.CurrentConfig.Player1Color = ChooseColor("Player 1");
+            menu.UpdateMenuItem(0, $"Player 1 Color (current: {GameState.CurrentConfig.Player1Color})");
+            return "";
+        });
+
+        menu.AddMenuItem("", () =>
+        {
+            GameState.CurrentConfig.Player2Color = ChooseColor("Player 2");
+            menu.UpdateMenuItem(1, $"Player 2 Color (current: {GameState.CurrentConfig.Player2Color})");
+            return "";
+        });
+
+        // Initialize the labels with current values
+        menu.UpdateMenuItem(0, $"Player 1 Color (current: {GameState.CurrentConfig.Player1Color})");
+        menu.UpdateMenuItem(1, $"Player 2 Color (current: {GameState.CurrentConfig.Player2Color})");
+
         return menu;
-    }
-
-    private static void RebuildMenuItems(Menu menu)
-    {
-        menu.AddMenuItem("1", $"Player 1 Color (current: {MenuState.CurrentConfig.Player1Color})", () =>
-        {
-            MenuState.CurrentConfig.Player1Color = ChooseColor("Player 1");
-            menu.UpdateMenuItem("1", $"Player 1 Color (current: {MenuState.CurrentConfig.Player1Color})");
-            return "";
-        });
-
-        menu.AddMenuItem("2", $"Player 2 Color (current: {MenuState.CurrentConfig.Player2Color})", () =>
-        {
-            MenuState.CurrentConfig.Player2Color = ChooseColor("Player 2");
-            menu.UpdateMenuItem("2", $"Player 2 Color (current: {MenuState.CurrentConfig.Player2Color})");
-            return "";
-        });
     }
 
     private static ConsoleColor ChooseColor(string playerName)
     {
-        Console.Clear();
-        Console.WriteLine($"Choose color for {playerName}:");
-        Console.WriteLine("----------------------");
+        ConsoleColor takenColor = playerName == "Player 1" 
+            ? GameState.CurrentConfig.Player2Color 
+            : GameState.CurrentConfig.Player1Color;
 
-        for (int i = 0; i < AvailableColors.Length; i++)
+        // Filter available colors to exclude the one already taken
+        var selectableColors = AvailableColors.Where(c => c != takenColor).ToArray();
+        int selectedIndex = 0;
+        Console.CursorVisible = false;
+
+        while (true)
         {
-            Console.ForegroundColor = AvailableColors[i];
-            Console.WriteLine($"{i + 1}) {AvailableColors[i]}");
+            Console.Clear();
+            Console.WriteLine($"Choose color for {playerName}:\n");
+
+            // Show selectable colors
+            for (int i = 0; i < selectableColors.Length; i++)
+            {
+                Console.ForegroundColor = selectableColors[i];
+                if (i == selectedIndex)
+                    Console.WriteLine($"> {selectableColors[selectedIndex]}");
+                else
+                {
+                    Console.WriteLine($"  {selectableColors[i]}");
+                }
+            }
+
+            Console.ResetColor();
+
+            var key = Console.ReadKey(true).Key;
+
+            switch (key)
+            {
+                case ConsoleKey.UpArrow:
+                    selectedIndex = (selectedIndex == 0) ? selectableColors.Length - 1 : selectedIndex - 1;
+                    break;
+                case ConsoleKey.DownArrow:
+                    selectedIndex = (selectedIndex == selectableColors.Length - 1) ? 0 : selectedIndex + 1;
+                    break;
+                case ConsoleKey.Enter:
+                    return selectableColors[selectedIndex];
+            }
         }
-        Console.ResetColor();
-
-        int choice;
-        do
-        {
-            Console.Write("Enter your choice (1–{0}): ", AvailableColors.Length);
-            var input = Console.ReadLine();
-
-            if (int.TryParse(input, out choice) && choice >= 1 && choice <= AvailableColors.Length)
-                break;
-
-            Console.WriteLine("Invalid choice, try again!");
-        } while (true);
-
-        var selectedColor = AvailableColors[choice - 1];
-
-        // Prevent duplicate colors
-        if (playerName == "Player 1" && selectedColor == MenuState.CurrentConfig.Player2Color ||
-            playerName == "Player 2" && selectedColor == MenuState.CurrentConfig.Player1Color)
-        {
-            Console.WriteLine("That color is already taken! Press any key to pick again...");
-            Console.ReadKey();
-            return ChooseColor(playerName); // recursive re-pick
-        }
-
-        return selectedColor;
     }
+
 }

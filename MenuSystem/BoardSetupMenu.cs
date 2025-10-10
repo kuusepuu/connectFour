@@ -1,80 +1,103 @@
+using BLL;
+
 namespace MenuSystem;
 
 public class BoardSetupMenu
 {
+    private const int MinWidth = 4;
+    private const int MaxWidth = 70;
+    private const int MinHeight = 4;
+    private const int MaxHeight = 70;
+
     public static Menu Create()
     {
         var menu = new Menu("Board Setup", EMenuLevel.Deep);
 
-        // Add menu items with dummy values initially
-        menu.AddMenuItem("1", "", () =>
+        // Board Width
+        menu.AddMenuItem("", () =>
         {
-            int width = ReadInt("Enter new board width (4–20): ", 4, 70);
-            MenuState.CurrentConfig.BoardWidth = width;
-            
-            int maxWin = Math.Min(MenuState.CurrentConfig.BoardWidth, MenuState.CurrentConfig.BoardHeight);
-            if (MenuState.CurrentConfig.WinCondition > maxWin)
-                MenuState.CurrentConfig.WinCondition = maxWin;
-            
+            int width = ArrowAdjust(GameState.CurrentConfig.BoardWidth, MinWidth, MaxWidth, "Board Width");
+            GameState.CurrentConfig.BoardWidth = width;
+            AdjustWinCondition();
             RefreshMenu(menu);
             return "";
         });
 
-        menu.AddMenuItem("2", "", () =>
+        // Board Height
+        menu.AddMenuItem("", () =>
         {
-            int height = ReadInt("Enter new board height (4–20): ", 4, 70);
-            MenuState.CurrentConfig.BoardHeight = height;
-            
-            int maxWin = Math.Min(MenuState.CurrentConfig.BoardWidth, MenuState.CurrentConfig.BoardHeight);
-            if (MenuState.CurrentConfig.WinCondition > maxWin)
-                MenuState.CurrentConfig.WinCondition = maxWin;
-            
+            int height = ArrowAdjust(GameState.CurrentConfig.BoardHeight, MinHeight, MaxHeight, "Board Height");
+            AdjustWinCondition();
+            GameState.CurrentConfig.BoardHeight = height;
             RefreshMenu(menu);
             return "";
         });
 
-        menu.AddMenuItem("3", "", () =>
+        // Win Condition
+        menu.AddMenuItem("", () =>
         {
-            int maxWin = Math.Min(MenuState.CurrentConfig.BoardWidth, MenuState.CurrentConfig.BoardHeight);
-            int win = ReadInt($"Enter new win condition (3–{maxWin}): ", 3, maxWin);
-            MenuState.CurrentConfig.WinCondition = win;
+            int maxWin = Math.Min(GameState.CurrentConfig.BoardWidth, GameState.CurrentConfig.BoardHeight);
+            int win = ArrowAdjust(GameState.CurrentConfig.WinCondition, 3, maxWin, "Win Condition");
+            GameState.CurrentConfig.WinCondition = win;
             RefreshMenu(menu);
             return "";
         });
 
-        menu.AddMenuItem("4", "", () =>
+        // Cylindrical toggle
+        menu.AddMenuItem("", () =>
         {
-            MenuState.CurrentConfig.IsCylindrical = !MenuState.CurrentConfig.IsCylindrical;
+            GameState.CurrentConfig.IsCylindrical = !GameState.CurrentConfig.IsCylindrical;
             RefreshMenu(menu);
             return "";
         });
-
-        // Initialize correct labels before running
+        
         RefreshMenu(menu);
-
         return menu;
     }
 
-    // Refresh existing menu’s text dynamically
     private static void RefreshMenu(Menu menu)
     {
-        menu.UpdateMenuItem("1", $"Set Board Width (current: {MenuState.CurrentConfig.BoardWidth})");
-        menu.UpdateMenuItem("2", $"Set Board Height (current: {MenuState.CurrentConfig.BoardHeight})");
-        menu.UpdateMenuItem("3", $"Set Win Condition (current: {MenuState.CurrentConfig.WinCondition})");
-        menu.UpdateMenuItem("4", $"Cylindrical Board: {(MenuState.CurrentConfig.IsCylindrical ? "ON" : "OFF")}");
+        menu.UpdateMenuItem(0, $"Set Board Width (current: {GameState.CurrentConfig.BoardWidth})");
+        menu.UpdateMenuItem(1, $"Set Board Height (current: {GameState.CurrentConfig.BoardHeight})");
+        menu.UpdateMenuItem(2, $"Set Win Condition (current: {GameState.CurrentConfig.WinCondition})");
+        menu.UpdateMenuItem(3, $"Cylindrical Board: {(GameState.CurrentConfig.IsCylindrical ? "ON" : "OFF")}");
     }
 
-    private static int ReadInt(string prompt, int min, int max)
+    private static void AdjustWinCondition()
     {
-        int value;
-        do
+        int maxWin = Math.Min(GameState.CurrentConfig.BoardWidth, GameState.CurrentConfig.BoardHeight);
+        if (GameState.CurrentConfig.WinCondition > maxWin)
+            GameState.CurrentConfig.WinCondition = maxWin;
+    }
+
+    // Generic arrow-based adjuster
+    private static int ArrowAdjust(int value, int min, int max, string label)
+    {
+        bool selecting = true;
+        Console.CursorVisible = false;
+
+        while (selecting)
         {
-            Console.Write(prompt);
-            var input = Console.ReadLine();
-            if (int.TryParse(input, out value) && value >= min && value <= max)
-                break;
-            Console.WriteLine($"Please enter a number between {min} and {max}.");
-        } while (true);
+            Console.Clear();
+            Console.WriteLine($"=== Adjust {label} ===\n");
+            Console.WriteLine($"Use Left/Right arrows to change, Enter to confirm.");
+            Console.WriteLine($"\nCurrent {label}: {value}");
+
+            var key = Console.ReadKey(true).Key;
+
+            switch (key)
+            {
+                case ConsoleKey.LeftArrow:
+                    if (value > min) value--;
+                    break;
+                case ConsoleKey.RightArrow:
+                    if (value < max) value++;
+                    break;
+                case ConsoleKey.Enter:
+                    selecting = false;
+                    break;
+            }
+        }
         return value;
     }
 }

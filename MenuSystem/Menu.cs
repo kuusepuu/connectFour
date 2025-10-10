@@ -2,157 +2,121 @@
 
 public class Menu
 {
-    private string Title {get; set;}
-    private Dictionary<string, MenuItem> MenuItems {get; set;} = new ();
-    private List<string> CustomKeys { get; set; } = new();
-    private List<string> ReservedKeys { get; set; } = new();
-    private EMenuLevel Level {get; set;}
+    public string Title { get; }
+    public EMenuLevel Level { get; }
 
-        public Menu(string title, EMenuLevel level)
+    private readonly List<MenuItem> _menuItems = new();
+    private readonly List<MenuItem> _reservedItems = new();
+
+    public Menu(string title, EMenuLevel level)
     {
         Title = title;
         Level = level;
         AddReservedItems(level);
-        
+    }
+
+    public void AddMenuItem(string label, Func<string>? action)
+    {
+        _menuItems.Add(new MenuItem(label, action));
+    }
+
+    public void UpdateMenuItem(int index, string newLabel)
+    {
+        if (index < 0 || index >= _menuItems.Count) return;
+        _menuItems[index] = new MenuItem(newLabel, _menuItems[index].MethodToRun);
     }
 
     private void AddReservedItems(EMenuLevel level)
     {
-        var reservedItems = level switch
+        _reservedItems.Clear();
+
+        switch (level)
         {
-            EMenuLevel.Root => new Dictionary<string, string>
-            {
-                { MenuConstants.ExitKey, MenuConstants.ExitValue }
-            },
-            EMenuLevel.First => new Dictionary<string, string>
-            {
-                { MenuConstants.MainMenuKey, MenuConstants.MainMenuValue },
-                { MenuConstants.ExitKey, MenuConstants.ExitValue }
-            },
-            EMenuLevel.Deep => new Dictionary<string, string>
-            {
-                { MenuConstants.BackKey, MenuConstants.BackValue },
-                { MenuConstants.MainMenuKey, MenuConstants.MainMenuValue },
-                { MenuConstants.ExitKey, MenuConstants.ExitValue }
-            },
-            _ => new Dictionary<string, string>()
-        };
-        
-        foreach (var kvp in reservedItems)
-        {
-            MenuItems[kvp.Key] = new MenuItem { Key = kvp.Key, Value = kvp.Value };
-            ReservedKeys.Add(kvp.Key);
+            case EMenuLevel.Root:
+                _reservedItems.Add(new MenuItem("Exit", () => "EXIT"));
+                break;
+
+            case EMenuLevel.First:
+                _reservedItems.Add(new MenuItem("Main Menu", () => "ROOT"));
+                _reservedItems.Add(new MenuItem("Exit", () => "EXIT"));
+                break;
+
+            case EMenuLevel.Deep:
+                _reservedItems.Add(new MenuItem("Back", () => "BACK"));  // just exit current deep menu
+                _reservedItems.Add(new MenuItem("Main Menu", () => "ROOT"));
+                _reservedItems.Add(new MenuItem("Exit", () => "EXIT"));
+                break;
         }
     }
-
-    public void AddMenuItem(string key, string value, Func<string> methodToRun)
-    {
-        key = key.Trim().ToLower();
-
-        if (MenuItems.ContainsKey(key))
-        {
-            throw new Exception($"Menu item with the key '{key}' already exists.");
-        }
-
-        MenuItems[key] = new MenuItem
-        {
-            Key = key,
-            Value = value,
-            MethodToRun = methodToRun
-        };
-        CustomKeys.Add(key);
-    }
-    
-    public void UpdateMenuItem(string key, string newValue)
-    {
-        if (MenuItems.ContainsKey(key))
-        {
-            MenuItems[key].Value = newValue;
-        }
-    }
-
-    
-    private IEnumerable<MenuItem> OrderedMenuItems =>
-        CustomKeys.Select(k => MenuItems[k])
-            .Concat(ReservedKeys.Select(k => MenuItems[k]));
 
     public string Run()
     {
-        var menuRunning = true;
-        string userChoice = "";
-        string lastMessage = "";
+        int selectedIndex = 0;
+        bool isRunning = true;
+        string returnValue = "";
+        Console.CursorVisible = false;
 
         do
         {
             Console.Clear();
-            DisplayMenu();
-            
-            if (!string.IsNullOrEmpty(lastMessage))
-            {
-                Console.WriteLine(lastMessage);
-                lastMessage = "";
-            }
-            
-            Console.WriteLine("Select option:");
-            var input = Console.ReadLine();
+            Console.WriteLine($"=== {Title} ===\n");
 
-            if (string.IsNullOrWhiteSpace(input))
-            {
-                lastMessage = "Invalid input, try again!";
-                continue;
-            }
+            var allItems = new List<MenuItem>(_menuItems);
+            allItems.AddRange(_reservedItems);
 
-            userChoice = input.Trim().ToLower();
-
-            if ((userChoice == MenuConstants.ExitKey && MenuItems.ContainsKey(MenuConstants.ExitKey)) ||
-                (userChoice == MenuConstants.MainMenuKey && MenuItems.ContainsKey(MenuConstants.MainMenuKey)) ||
-                (userChoice == MenuConstants.BackKey && MenuItems.ContainsKey(MenuConstants.BackKey)))
+            // Draw menu
+            for (int i = 0; i < allItems.Count; i++)
             {
-                menuRunning = false;
-                userChoice = userChoice == MenuConstants.BackKey ? "" : userChoice;
-            }
-            else if (MenuItems.ContainsKey(userChoice))
-            {
-                var menuItem = MenuItems[userChoice];
-
-                if (menuItem.MethodToRun == null)
+                if (i == selectedIndex)
                 {
-                    lastMessage = $"'{menuItem.Value}' has no action.";
+                    Console.ForegroundColor = ConsoleColor.Yellow;
+                    Console.WriteLine($"> {allItems[i].Label}");
+                    Console.ResetColor();
                 }
                 else
                 {
-                    var returnValue = menuItem.MethodToRun.Invoke()?.Trim().ToLower();
-
-                    if (returnValue == MenuConstants.ExitKey)
-                    {
-                        menuRunning = false;
-                        userChoice = MenuConstants.ExitKey;
-                    }
-                    else if (returnValue == MenuConstants.MainMenuKey && Level != EMenuLevel.Root)
-                    {
-                        menuRunning = false;
-                        userChoice = MenuConstants.MainMenuKey;
-                    }
+                    Console.WriteLine($"  {allItems[i].Label}");
                 }
             }
-            else
+
+            var key = Console.ReadKey(true).Key;
+
+            switch (key)
             {
-                lastMessage = "Unknown option, try again!";
+                case ConsoleKey.UpArrow:
+                    selectedIndex = (selectedIndex == 0) ? allItems.Count - 1 : selectedIndex - 1;
+                    break;
+
+                case ConsoleKey.DownArrow:
+                    selectedIndex = (selectedIndex == allItems.Count - 1) ? 0 : selectedIndex + 1;
+                    break;
+
+                case ConsoleKey.Enter:
+                    var chosenItem = allItems[selectedIndex];
+
+                    // Invoke the action
+                    var result = chosenItem.MethodToRun?.Invoke();
+
+                    if (result == "BACK") // Back
+                    {
+                        if (Level == EMenuLevel.Deep)
+                            isRunning = false;
+                    }
+                    else if (result == "ROOT" && Level != EMenuLevel.Root) // Main Menu
+                    {
+                        returnValue = "ROOT";
+                        isRunning = false;
+                    }
+                    else if (result == "EXIT") // Exit program
+                    {
+                        returnValue = "EXIT";
+                        isRunning = false;
+                    }
+
+                    break;
             }
+        } while (isRunning);
 
-            Console.WriteLine();
-        } while (menuRunning);
-
-        return userChoice;
-    }
-
-    public void DisplayMenu()
-    {
-        Console.WriteLine(Title);
-        Console.WriteLine("--------------------");
-        foreach (var item in OrderedMenuItems)
-        {
-            Console.WriteLine(item);
-        }
+        return returnValue;
     }
 }

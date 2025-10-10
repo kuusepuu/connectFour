@@ -80,26 +80,33 @@ public class GameBrain
 
         foreach (var (dx, dy) in directions)
         {
-            int count = 1;
+            var tempCells = new HashSet<(int x, int y)> { (lastX, lastY) }; // always include the last move
 
-            // forward direction
-            count += CountInDirection(lastX, lastY, dx, dy, player);
+            // forward
+            tempCells.UnionWith(GetCellsInDirection(lastX, lastY, dx, dy, player));
 
-            // backward direction
-            count += CountInDirection(lastX, lastY, -dx, -dy, player);
+            // backward
+            tempCells.UnionWith(GetCellsInDirection(lastX, lastY, -dx, -dy, player));
 
-            if (count >= Config.WinCondition)
+            if (tempCells.Count >= Config.WinCondition)
             {
-                return player == ECellState.Player1 ? ECellState.Player1Wins : ECellState.Player2Wins;
+                foreach (var (x, y) in tempCells)
+                    GameBoard[x, y] = player == ECellState.Player1
+                        ? ECellState.Player1Wins
+                        : ECellState.Player2Wins;
+
+                return player == ECellState.Player1
+                    ? ECellState.Player1Wins
+                    : ECellState.Player2Wins;
             }
         }
 
         return ECellState.Empty;
     }
 
-    private int CountInDirection(int startX, int startY, int dx, int dy, ECellState player)
+    private HashSet<(int x, int y)> GetCellsInDirection(int startX, int startY, int dx, int dy, ECellState player)
     {
-        int count = 0;
+        var cells = new HashSet<(int x, int y)>();
         int x = startX + dx;
         int y = startY + dy;
 
@@ -119,13 +126,14 @@ public class GameBrain
             if (y < 0 || y >= Config.BoardHeight || GameBoard[x, y] != player)
                 break;
 
-            count++;
+            cells.Add((x, y));
+            
             x += dx;
             y += dy;
             steps++;
         }
 
-        return count;
+        return cells;
     }
 
 }

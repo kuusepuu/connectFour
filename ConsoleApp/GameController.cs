@@ -14,66 +14,75 @@ public class GameController
 
     public void GameLoop()
     {
-        var gameOver = false;
+        Console.CursorVisible = false;
+        bool gameOver = false;
 
         do
         {
             Console.Clear();
-            
             Ui.DrawBoard(GameBrain.GetBoard());
-            
             Ui.ShowCurrentPlayer(GameBrain.GetCurrentPlayerName(), GameBrain.IsNextPlayer1());
-            
-            Console.Write("Choose column (1 - {0}, or X to exit): ", GameBrain.Config.BoardWidth);
-            var input = Console.ReadLine();
-            if (input?.ToLower() == "x")
+
+            int selectedColumn = 0;
+            bool columnChosen = false;
+
+            while (!columnChosen)
             {
-                gameOver = true;
-                continue;
-            }
-            
-            if (!int.TryParse(input, out int column))
-            {
-                Console.WriteLine("❌ Invalid input. Please enter a number.");
-                Console.ReadKey();
-                continue;
+                Console.Clear();
+                Ui.DrawBoard(GameBrain.GetBoard(), selectedColumn, GameBrain.IsNextPlayer1());
+                Ui.ShowCurrentPlayer(GameBrain.GetCurrentPlayerName(), GameBrain.IsNextPlayer1());
+                Console.WriteLine("Move with left and right arrow keys, drop piece with enter, press X to exit");
+
+                var key = Console.ReadKey(true).Key;
+
+                switch (key)
+                {
+                    case ConsoleKey.LeftArrow:
+                        selectedColumn = selectedColumn == 0 ? GameBrain.Config.BoardWidth - 1 : selectedColumn - 1;
+                        break;
+
+                    case ConsoleKey.RightArrow:
+                        selectedColumn = selectedColumn == GameBrain.Config.BoardWidth - 1 ? 0 : selectedColumn + 1;
+                        break;
+
+                    case ConsoleKey.Enter:
+                        columnChosen = true;
+                        break;
+
+                    case ConsoleKey.X:
+                        gameOver = true;
+                        columnChosen = true;
+                        break;
+                }
             }
 
-            column -= 1;
-            
-            if (!GameBrain.CanMakeMove(column))
-            {
-                Console.WriteLine($"❌ Invalid column. Please enter between 1 and {GameBrain.Config.BoardWidth}.");
-                Console.ReadKey();
-                continue;
-            }
-            
+            if (gameOver) break;
+
             // Capture the current player before making the move
             var droppingPlayer = GameBrain.GetCurrentPlayerCell();
 
             // Get the target row
-            int targetRow = GameBrain.GetNextEmptyRow(column);
+            int targetRow = GameBrain.GetNextEmptyRow(selectedColumn);
             if (targetRow == -1)
             {
                 Console.WriteLine("❌ Column is full!");
                 Console.ReadKey();
                 continue;
             }
-            
-            Ui.DropPieceAnimation(GameBrain, column, droppingPlayer);
-            
-            GameBrain.CommitMove(column, targetRow, droppingPlayer);
 
-            var winner = GameBrain.CheckWinner(column, targetRow);
+            Ui.DropPieceAnimation(GameBrain, selectedColumn, droppingPlayer);
+            GameBrain.CommitMove(selectedColumn, targetRow, droppingPlayer);
+
+            var winner = GameBrain.CheckWinner(selectedColumn, targetRow);
             if (winner != ECellState.Empty)
             {
                 Console.Clear();
                 Ui.DrawBoard(GameBrain.GetBoard());
-                Console.WriteLine($"{GameBrain.GetCurrentPlayerName()} WINS!");
+                Ui.ShowWinner(GameBrain.GetNextPlayerName(), !GameBrain.IsNextPlayer1());
                 gameOver = true;
                 continue;
             }
-            
+
             if (GameBrain.IsBoardFull())
             {
                 Console.Clear();
@@ -81,11 +90,9 @@ public class GameController
                 Console.WriteLine("It's a draw!");
                 gameOver = true;
             }
-
         } while (!gameOver);
 
         Console.WriteLine("Game over. Press any key to return...");
         Console.ReadKey();
     }
-    
 }

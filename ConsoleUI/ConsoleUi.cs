@@ -5,43 +5,63 @@ namespace ConsoleUI;
 
 public static class Ui
 {
-    public static void DrawBoard(ECellState[,] gameBoard)
+    public static void DrawBoard(ECellState[,] gameBoard, int selectedColumn = -1, bool isPlayer1 = true)
     {
         int width = gameBoard.GetLength(0);
         int height = gameBoard.GetLength(1);
 
-        // Column numbers
-        Console.Write("   ");
+        var playerColor = isPlayer1
+            ? GameState.CurrentConfig.Player1Color
+            : GameState.CurrentConfig.Player2Color;
+
+        // Top row: arrows
+        Console.Write("     ");
         for (int x = 0; x < width; x++)
         {
-            Console.Write($" {x + 1,2} ");
+            if (x == selectedColumn)
+            {
+                Console.ForegroundColor = playerColor;
+                Console.Write("↓"); // visually “higher” to indicate selection
+                Console.ResetColor();
+            }
+            else
+            {
+                Console.Write("↓");
+                Console.ResetColor();
+            }
+            Console.Write("   ");
         }
         Console.WriteLine();
 
+        // Board cells
         for (int y = 0; y < height; y++)
         {
             Console.Write("   ");
             for (int x = 0; x < width; x++)
-            {
                 Console.Write("+---");
-            }
             Console.WriteLine("+");
 
             Console.Write("   ");
             for (int x = 0; x < width; x++)
             {
-                Console.Write("|");
+                if (GameState.CurrentConfig.IsCylindrical && x == 0)
+                {
+                    Console.Write(" ");
+                }
+                else
+                {
+                    Console.Write("|");
+                }
+
                 PrintCell(gameBoard[x, y]);
             }
-            Console.WriteLine("|");
+            Console.WriteLine(GameState.CurrentConfig.IsCylindrical ? " " : "|");
         }
 
         // Bottom border
         Console.Write("   ");
         for (int x = 0; x < width; x++)
-        {
             Console.Write("+---");
-        }
         Console.WriteLine("+");
     }
 
@@ -53,22 +73,22 @@ public static class Ui
                 Console.Write("   ");
                 break;
             case ECellState.Player1:
-                Console.ForegroundColor = MenuState.CurrentConfig.Player1Color;
+                Console.ForegroundColor = GameState.CurrentConfig.Player1Color;
                 Console.Write(" O ");
                 Console.ResetColor();
                 break;
             case ECellState.Player2:
-                Console.ForegroundColor = MenuState.CurrentConfig.Player2Color;
+                Console.ForegroundColor = GameState.CurrentConfig.Player2Color;
                 Console.Write(" O ");
                 Console.ResetColor();
                 break;
             case ECellState.Player1Wins:
-                Console.ForegroundColor = MenuState.CurrentConfig.Player1Color;
+                Console.ForegroundColor = GameState.CurrentConfig.Player1Color;
                 Console.Write(" W ");
                 Console.ResetColor();
                 break;
             case ECellState.Player2Wins:
-                Console.ForegroundColor = MenuState.CurrentConfig.Player2Color;
+                Console.ForegroundColor = GameState.CurrentConfig.Player2Color;
                 Console.Write(" W ");
                 Console.ResetColor();
                 break;
@@ -82,25 +102,26 @@ public static class Ui
     {
         var originalColor = Console.ForegroundColor;
         var color = isPlayer1
-            ? MenuState.CurrentConfig.Player1Color
-            : MenuState.CurrentConfig.Player2Color;
+            ? GameState.CurrentConfig.Player1Color
+            : GameState.CurrentConfig.Player2Color;
 
         Console.ForegroundColor = color;
         Console.WriteLine($"It's {playerName}'s turn!");
         Console.ForegroundColor = originalColor;
     }
-
+    
     public static void ShowWinner(string winnerName, bool isPlayer1)
     {
         var originalColor = Console.ForegroundColor;
         var color = isPlayer1
-            ? MenuState.CurrentConfig.Player1Color
-            : MenuState.CurrentConfig.Player2Color;
+            ? GameState.CurrentConfig.Player1Color
+            : GameState.CurrentConfig.Player2Color;
 
         Console.ForegroundColor = color;
         Console.WriteLine($"{winnerName} WINS!");
         Console.ForegroundColor = originalColor;
     }
+
     
     public static void DropPieceAnimation(GameBrain gameBrain, int column, ECellState player)
     {

@@ -26,8 +26,8 @@ public class Menu
             },
             EMenuLevel.First => new Dictionary<string, string>
             {
-                { MenuConstants.ExitKey, MenuConstants.ExitValue },
-                { MenuConstants.MainMenuKey, MenuConstants.MainMenuValue }
+                { MenuConstants.MainMenuKey, MenuConstants.MainMenuValue },
+                { MenuConstants.ExitKey, MenuConstants.ExitValue }
             },
             EMenuLevel.Deep => new Dictionary<string, string>
             {
@@ -62,6 +62,15 @@ public class Menu
         };
         CustomKeys.Add(key);
     }
+    
+    public void UpdateMenuItem(string key, string newValue)
+    {
+        if (MenuItems.ContainsKey(key))
+        {
+            MenuItems[key].Value = newValue;
+        }
+    }
+
     
     private IEnumerable<MenuItem> OrderedMenuItems =>
         CustomKeys.Select(k => MenuItems[k])

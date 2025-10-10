@@ -9,6 +9,12 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "!Solution items", "!Solutio
 		Directory.Build.props = Directory.Build.props
 	EndProjectSection
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BLL", "BLL\BLL.csproj", "{2727F532-F8BD-40F2-A2FE-047C1BB8B852}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ConsoleUI", "ConsoleUI\ConsoleUI.csproj", "{D09BDBB7-95F3-458D-BE20-23B20DEF5A31}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DataAccessLayer", "DataAccessLayer\DataAccessLayer.csproj", "{CCF96D56-50E6-4FDF-933C-1CC600E379E5}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -23,5 +29,17 @@ Global
 		{3B4A6570-1AF8-43DB-AE46-DEA2A8A95D09}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{3B4A6570-1AF8-43DB-AE46-DEA2A8A95D09}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{3B4A6570-1AF8-43DB-AE46-DEA2A8A95D09}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2727F532-F8BD-40F2-A2FE-047C1BB8B852}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2727F532-F8BD-40F2-A2FE-047C1BB8B852}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2727F532-F8BD-40F2-A2FE-047C1BB8B852}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2727F532-F8BD-40F2-A2FE-047C1BB8B852}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D09BDBB7-95F3-458D-BE20-23B20DEF5A31}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D09BDBB7-95F3-458D-BE20-23B20DEF5A31}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D09BDBB7-95F3-458D-BE20-23B20DEF5A31}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D09BDBB7-95F3-458D-BE20-23B20DEF5A31}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CCF96D56-50E6-4FDF-933C-1CC600E379E5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CCF96D56-50E6-4FDF-933C-1CC600E379E5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CCF96D56-50E6-4FDF-933C-1CC600E379E5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CCF96D56-50E6-4FDF-933C-1CC600E379E5}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

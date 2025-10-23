@@ -1,98 +1,101 @@
 using BLL;
 using ConsoleUI;
+using MenuSystem;
 
-namespace ConsoleApp;
-
-public class GameController
+namespace ConsoleApp
 {
-    private GameBrain GameBrain { get; set; }
-
-    public GameController(GameConfiguration config)
+    public class GameController
     {
-        GameBrain = new GameBrain(config, "Player 1", "Player 2");
-    }
+        private GameBrain Brain { get; }
 
-    public void GameLoop()
-    {
-        Console.CursorVisible = false;
-        bool gameOver = false;
-
-        do
+        public GameController(GameSession session)
         {
-            Console.Clear();
-            Ui.DrawBoard(GameBrain.GetBoard());
-            Ui.ShowCurrentPlayer(GameBrain.GetCurrentPlayerName(), GameBrain.IsNextPlayer1());
+            Brain = new GameBrain(session);
+        }
 
+        public void GameLoop()
+        {
+            bool gameOver = false;
             int selectedColumn = 0;
-            bool columnChosen = false;
+            var config = Brain.GetConfig(); // Get configuration once
 
-            while (!columnChosen)
+            do
             {
                 Console.Clear();
-                Ui.DrawBoard(GameBrain.GetBoard(), selectedColumn, GameBrain.IsNextPlayer1());
-                Ui.ShowCurrentPlayer(GameBrain.GetCurrentPlayerName(), GameBrain.IsNextPlayer1());
-                Console.WriteLine("Move with left and right arrow keys, drop piece with enter, press X to exit");
+                Ui.DrawBoard(Brain.GetBoard(), config);
+                Ui.ShowCurrentPlayer(Brain.GetCurrentPlayerName(), config, Brain.IsNextPlayer1());
 
-                var key = Console.ReadKey(true).Key;
-
-                switch (key)
+                // --- COLUMN SELECTION ---
+                bool columnChosen = false;
+                while (!columnChosen)
                 {
-                    case ConsoleKey.LeftArrow:
-                        selectedColumn = selectedColumn == 0 ? GameBrain.Config.BoardWidth - 1 : selectedColumn - 1;
-                        break;
+                    Console.Clear();
+                    Ui.DrawBoard(Brain.GetBoard(), config, selectedColumn, Brain.IsNextPlayer1());
+                    Ui.ShowCurrentPlayer(Brain.GetCurrentPlayerName(), config, Brain.IsNextPlayer1());
+                    Console.WriteLine("Move with arrows, Enter to drop, X to exit, S to save, U to update save");
 
-                    case ConsoleKey.RightArrow:
-                        selectedColumn = selectedColumn == GameBrain.Config.BoardWidth - 1 ? 0 : selectedColumn + 1;
-                        break;
-
-                    case ConsoleKey.Enter:
-                        columnChosen = true;
-                        break;
-
-                    case ConsoleKey.X:
-                        gameOver = true;
-                        columnChosen = true;
-                        break;
+                    var key = Console.ReadKey(true).Key;
+                    switch (key)
+                    {
+                        case ConsoleKey.LeftArrow:
+                            selectedColumn = selectedColumn == 0 ? Brain.GetBoard().GetLength(0) - 1 : selectedColumn - 1;
+                            break;
+                        case ConsoleKey.RightArrow:
+                            selectedColumn = selectedColumn == Brain.GetBoard().GetLength(0) - 1 ? 0 : selectedColumn + 1;
+                            break;
+                        case ConsoleKey.Enter:
+                            columnChosen = true;
+                            break;
+                        case ConsoleKey.S:
+                            GamePersistence.SaveGame(Brain.GetSession());
+                            break;
+                        case ConsoleKey.U:
+                            GamePersistence.UpdateGame(Brain.GetSession());
+                            break;
+                        case ConsoleKey.X:
+                            columnChosen = true;
+                            gameOver = true;
+                            break;
+                    }
                 }
-            }
 
-            if (gameOver) break;
+                if (gameOver) break;
 
-            // Capture the current player before making the move
-            var droppingPlayer = GameBrain.GetCurrentPlayerCell();
+                int targetRow = Brain.GetNextEmptyRow(selectedColumn);
+                if (targetRow == -1)
+                {
+                    Console.WriteLine("❌ Column is full!");
+                    Console.ReadKey();
+                    continue;
+                }
 
-            // Get the target row
-            int targetRow = GameBrain.GetNextEmptyRow(selectedColumn);
-            if (targetRow == -1)
-            {
-                Console.WriteLine("❌ Column is full!");
-                Console.ReadKey();
-                continue;
-            }
+                Ui.DropPieceAnimation(Brain, config, selectedColumn, Brain.GetCurrentPlayerCell());
+                Brain.CommitMove(selectedColumn, targetRow);
 
-            Ui.DropPieceAnimation(GameBrain, selectedColumn, droppingPlayer);
-            GameBrain.CommitMove(selectedColumn, targetRow, droppingPlayer);
+                Brain.CheckWinner(selectedColumn, targetRow);
 
-            var winner = GameBrain.CheckWinner(selectedColumn, targetRow);
-            if (winner != ECellState.Empty)
-            {
-                Console.Clear();
-                Ui.DrawBoard(GameBrain.GetBoard());
-                Ui.ShowWinner(GameBrain.GetNextPlayerName(), !GameBrain.IsNextPlayer1());
-                gameOver = true;
-                continue;
-            }
+                if (Brain.IsFinished())
+                {
+                    Console.Clear();
+                    Ui.DrawBoard(Brain.GetBoard(), config);
+                    Ui.ShowWinner(Brain.GetWinner() == 1 ? "Player 1" : "Player 2", config, Brain.IsNextPlayer1());
+                    gameOver = true;
+                    continue;
+                }
 
-            if (GameBrain.IsBoardFull())
-            {
-                Console.Clear();
-                Ui.DrawBoard(GameBrain.GetBoard());
-                Console.WriteLine("It's a draw!");
-                gameOver = true;
-            }
-        } while (!gameOver);
+                if (Brain.IsBoardFull())
+                {
+                    Console.Clear();
+                    Ui.DrawBoard(Brain.GetBoard(), config);
+                    Console.WriteLine("It's a draw!");
+                    gameOver = true;
+                }
 
-        Console.WriteLine("Game over. Press any key to return...");
-        Console.ReadKey();
+            } while (!gameOver);
+
+            Console.WriteLine("Game over. Press any key to return...");
+            Console.ReadKey();
+        }
     }
 }
+

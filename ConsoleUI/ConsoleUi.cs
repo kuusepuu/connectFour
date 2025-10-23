@@ -1,147 +1,142 @@
 ﻿using BLL;
-using MenuSystem;
+using System;
+using System.Threading;
 
-namespace ConsoleUI;
-
-public static class Ui
+namespace ConsoleUI
 {
-    public static void DrawBoard(ECellState[,] gameBoard, int selectedColumn = -1, bool isPlayer1 = true)
+    public static class Ui
     {
-        int width = gameBoard.GetLength(0);
-        int height = gameBoard.GetLength(1);
-
-        var playerColor = isPlayer1
-            ? GameState.CurrentConfig.Player1Color
-            : GameState.CurrentConfig.Player2Color;
-
-        // Top row: arrows
-        Console.Write("     ");
-        for (int x = 0; x < width; x++)
+        public static void DrawBoard(ECellState[,] gameBoard, GameConfiguration config, int selectedColumn = -1, bool isPlayer1 = true)
         {
-            if (x == selectedColumn)
-            {
-                Console.ForegroundColor = playerColor;
-                Console.Write("↓"); // visually “higher” to indicate selection
-                Console.ResetColor();
-            }
-            else
-            {
-                Console.Write("↓");
-                Console.ResetColor();
-            }
-            Console.Write("   ");
-        }
-        Console.WriteLine();
+            int width = gameBoard.GetLength(0);
+            int height = gameBoard.GetLength(1);
 
-        // Board cells
-        for (int y = 0; y < height; y++)
-        {
+            var playerColor = isPlayer1
+                ? config.Player1Color
+                : config.Player2Color;
+
+            // Top row: arrows
+            Console.Write("     ");
+            for (int x = 0; x < width; x++)
+            {
+                if (x == selectedColumn)
+                {
+                    Console.ForegroundColor = playerColor;
+                    Console.Write("↓");
+                    Console.ResetColor();
+                }
+                else
+                {
+                    Console.Write("↓");
+                    Console.ResetColor();
+                }
+                Console.Write("   ");
+            }
+            Console.WriteLine();
+
+            // Board cells
+            for (int y = 0; y < height; y++)
+            {
+                Console.Write("   ");
+                for (int x = 0; x < width; x++)
+                    Console.Write("+---");
+                Console.WriteLine("+");
+
+                Console.Write("   ");
+                for (int x = 0; x < width; x++)
+                {
+                    if (config.IsCylindrical && x == 0)
+                        Console.Write(" ");
+                    else
+                        Console.Write("|");
+
+                    PrintCell(gameBoard[x, y], config);
+                }
+                Console.WriteLine(config.IsCylindrical ? " " : "|");
+            }
+
+            // Bottom border
             Console.Write("   ");
             for (int x = 0; x < width; x++)
                 Console.Write("+---");
             Console.WriteLine("+");
+        }
 
-            Console.Write("   ");
-            for (int x = 0; x < width; x++)
+        private static void PrintCell(ECellState cellValue, GameConfiguration config)
+        {
+            switch (cellValue)
             {
-                if (GameState.CurrentConfig.IsCylindrical && x == 0)
-                {
-                    Console.Write(" ");
-                }
-                else
-                {
-                    Console.Write("|");
-                }
-
-                PrintCell(gameBoard[x, y]);
+                case ECellState.Empty:
+                    Console.Write("   ");
+                    break;
+                case ECellState.Player1:
+                    Console.ForegroundColor = config.Player1Color;
+                    Console.Write(" O ");
+                    Console.ResetColor();
+                    break;
+                case ECellState.Player2:
+                    Console.ForegroundColor = config.Player2Color;
+                    Console.Write(" O ");
+                    Console.ResetColor();
+                    break;
+                case ECellState.Player1Wins:
+                    Console.ForegroundColor = config.Player1Color;
+                    Console.Write(" W ");
+                    Console.ResetColor();
+                    break;
+                case ECellState.Player2Wins:
+                    Console.ForegroundColor = config.Player2Color;
+                    Console.Write(" W ");
+                    Console.ResetColor();
+                    break;
+                default:
+                    Console.Write(" ? ");
+                    break;
             }
-            Console.WriteLine(GameState.CurrentConfig.IsCylindrical ? " " : "|");
         }
 
-        // Bottom border
-        Console.Write("   ");
-        for (int x = 0; x < width; x++)
-            Console.Write("+---");
-        Console.WriteLine("+");
-    }
-
-    private static void PrintCell(ECellState cellValue)
-    {
-        switch (cellValue)
+        public static void ShowCurrentPlayer(string playerName, GameConfiguration config, bool isPlayer1)
         {
-            case ECellState.Empty:
-                Console.Write("   ");
-                break;
-            case ECellState.Player1:
-                Console.ForegroundColor = GameState.CurrentConfig.Player1Color;
-                Console.Write(" O ");
-                Console.ResetColor();
-                break;
-            case ECellState.Player2:
-                Console.ForegroundColor = GameState.CurrentConfig.Player2Color;
-                Console.Write(" O ");
-                Console.ResetColor();
-                break;
-            case ECellState.Player1Wins:
-                Console.ForegroundColor = GameState.CurrentConfig.Player1Color;
-                Console.Write(" W ");
-                Console.ResetColor();
-                break;
-            case ECellState.Player2Wins:
-                Console.ForegroundColor = GameState.CurrentConfig.Player2Color;
-                Console.Write(" W ");
-                Console.ResetColor();
-                break;
-            default:
-                Console.Write(" ? ");
-                break;
+            var originalColor = Console.ForegroundColor;
+            var color = isPlayer1
+                ? config.Player1Color
+                : config.Player2Color;
+
+            Console.ForegroundColor = color;
+            Console.WriteLine($"It's {playerName}'s turn!");
+            Console.ForegroundColor = originalColor;
         }
-    }
 
-    public static void ShowCurrentPlayer(string playerName, bool isPlayer1)
-    {
-        var originalColor = Console.ForegroundColor;
-        var color = isPlayer1
-            ? GameState.CurrentConfig.Player1Color
-            : GameState.CurrentConfig.Player2Color;
-
-        Console.ForegroundColor = color;
-        Console.WriteLine($"It's {playerName}'s turn!");
-        Console.ForegroundColor = originalColor;
-    }
-    
-    public static void ShowWinner(string winnerName, bool isPlayer1)
-    {
-        var originalColor = Console.ForegroundColor;
-        var color = isPlayer1
-            ? GameState.CurrentConfig.Player1Color
-            : GameState.CurrentConfig.Player2Color;
-
-        Console.ForegroundColor = color;
-        Console.WriteLine($"{winnerName} WINS!");
-        Console.ForegroundColor = originalColor;
-    }
-
-    
-    public static void DropPieceAnimation(GameBrain gameBrain, int column, ECellState player)
-    {
-        var board = gameBrain.GetBoard();
-        int targetRow = gameBrain.GetNextEmptyRow(column);
-
-        if (targetRow == -1) return; // Column full, nothing to animate
-
-        var tempBoard = (ECellState[,])board.Clone();
-
-        for (int y = 0; y <= targetRow; y++)
+        public static void ShowWinner(string winnerName, GameConfiguration config, bool isPlayer1)
         {
-            tempBoard[column, y] = player;
-            if (y > 0) tempBoard[column, y - 1] = ECellState.Empty;
+            var originalColor = Console.ForegroundColor;
+            var color = isPlayer1
+                ? config.Player2Color
+                : config.Player1Color;
 
-            Console.Clear();
-            DrawBoard(tempBoard);
-            Thread.Sleep(80); // drop speed
+            Console.ForegroundColor = color;
+            Console.WriteLine($"{winnerName} WINS!");
+            Console.ForegroundColor = originalColor;
+        }
+
+        public static void DropPieceAnimation(GameBrain gameBrain, GameConfiguration config, int column, ECellState player)
+        {
+            var board = gameBrain.GetBoard();
+            int targetRow = gameBrain.GetNextEmptyRow(column);
+
+            if (targetRow == -1) return;
+
+            var tempBoard = (ECellState[,])board.Clone();
+
+            for (int y = 0; y <= targetRow; y++)
+            {
+                tempBoard[column, y] = player;
+                if (y > 0) tempBoard[column, y - 1] = ECellState.Empty;
+
+                Console.Clear();
+                DrawBoard(tempBoard, config);
+                Thread.Sleep(80);
+            }
         }
     }
-
-
 }

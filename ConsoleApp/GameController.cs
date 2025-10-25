@@ -1,11 +1,13 @@
 using BLL;
 using ConsoleUI;
+using DataAccessLayer;
 using MenuSystem;
 
 namespace ConsoleApp
 {
     public class GameController
     {
+
         private GameBrain Brain { get; }
 
         public GameController(GameSession session)
@@ -15,6 +17,7 @@ namespace ConsoleApp
 
         public void GameLoop()
         {
+            var sessionRepo = new SessionRepositoryJson();
             bool gameOver = false;
             int selectedColumn = 0;
             var config = Brain.GetConfig(); // Get configuration once
@@ -47,10 +50,23 @@ namespace ConsoleApp
                             columnChosen = true;
                             break;
                         case ConsoleKey.S:
-                            GamePersistence.SaveGame(Brain.GetSession());
-                            break;
-                        case ConsoleKey.U:
-                            GamePersistence.UpdateGame(Brain.GetSession());
+                            if (string.IsNullOrEmpty(Brain.GetSession().SourceFileName))
+                            {
+                                // First save — ask user for name
+                                string? inputName;
+                                do
+                                {
+                                    Console.Write("Enter a name for your game: ");
+                                    inputName = Console.ReadLine()?.Trim();
+                                } while (string.IsNullOrWhiteSpace(inputName));
+
+                                // Sanitize input
+                                Brain.GetSession().Name = string.Concat(inputName.Split(Path.GetInvalidFileNameChars()));
+                            }
+
+                            sessionRepo.Save(Brain.GetSession());
+                            Console.WriteLine("Game saved!");
+                            Console.ReadKey(true);
                             break;
                         case ConsoleKey.X:
                             columnChosen = true;
@@ -71,7 +87,7 @@ namespace ConsoleApp
 
                 Ui.DropPieceAnimation(Brain, config, selectedColumn, Brain.GetCurrentPlayerCell());
                 Brain.CommitMove(selectedColumn, targetRow);
-
+                
                 Brain.CheckWinner(selectedColumn, targetRow);
 
                 if (Brain.IsFinished())

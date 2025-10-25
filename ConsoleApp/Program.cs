@@ -1,44 +1,29 @@
 ﻿using BLL;
 using ConsoleApp;
+using ConsoleUI;          // ✅ For ConsoleSelector etc.
+using DataAccessLayer;    // ✅ For repositories
 using MenuSystem;
 
 // ---------------------------
 // Create default configuration
 // ---------------------------
-var config = new GameConfiguration(); // default config, can be modified via settings
+var config = new GameConfiguration();
 
-
-
-// ---------------------------
-// Manage saved Games
-// ---------------------------
-
-var savedGames = new Menu("Manage Saved Games", EMenuLevel.Deep);
-
-savedGames.AddMenuItem("List Games", () =>
-{
-    GamePersistence.ListSaves();
-    return "";
-});
-
-savedGames.AddMenuItem("Delete Games", () =>
-{
-    GamePersistence.DeleteSave();
-    return "";
-});
-
-
+// Create repositories (can later be swapped for DB ones)
+var configRepo = new ConfigRepositoryJson();
+var sessionRepo = new SessionRepositoryJson();
 
 // ---------------------------
-// Settings Menu
+// Configuration Menu
 // ---------------------------
-var settingsMenu = new Menu("Settings Menu", EMenuLevel.First);
-
-settingsMenu.AddMenuItem("Configure Game", ConfigureGameMenu.Create(config).Run);
-
-settingsMenu.AddMenuItem("Manage Configurations", () => ManageConfigurationsMenu.Create(config).Run());
-
-settingsMenu.AddMenuItem("Manage Saved Games", savedGames.Run);
+var configMenu = GameConfigurationMenu.Create(
+    config,
+    configRepo,
+    ConsoleBoardSelector.EnterName,                // Input for config name
+    ConsoleBoardSelector.ArrowAdjust,              // Arrow-based numeric adjuster
+    playerNum => ConsoleColorSelector.ChooseColor(config, playerNum),  // Color chooser
+    list => ConsoleSelector.SelectFromList(list, "Select Configuration")   // Interactive selection
+);
 
 // ---------------------------
 // Root Menu
@@ -47,28 +32,49 @@ var rootMenu = new Menu("Connect 4 Main Menu", EMenuLevel.Root);
 
 rootMenu.AddMenuItem("Play New Game!", () =>
 {
-    // Create a new session using the (possibly modified) configuration
     var session = new GameSession(config);
-
-    // Start the game with the session
     var controller = new GameController(session);
     controller.GameLoop();
-
-    return ""; // returns to menu after game
+    return "";
 });
 
 rootMenu.AddMenuItem("Play Saved Game", () =>
 {
-    var session = GamePersistence.LoadGame();
-    if (session != null)
+    var playSavedMenu = new Menu("Play Saved Games", EMenuLevel.First);
+
+    foreach (var save in sessionRepo.List())
     {
-        var controller = new GameController(session);
-        controller.GameLoop();
+        playSavedMenu.AddMenuItem(save, () =>
+        {
+            var loaded = sessionRepo.Load(save);
+            var controller = new GameController(loaded);
+            controller.GameLoop();
+            return "";
+        });
     }
-    return "";
+
+    return playSavedMenu.Run();
 });
 
-rootMenu.AddMenuItem("Settings", settingsMenu.Run);
+rootMenu.AddMenuItem("Delete Saved Game", () =>
+{
+    var deleteMenu = new Menu("Delete Saved Games", EMenuLevel.First);
+
+    foreach (var save in sessionRepo.List())
+    {
+        deleteMenu.AddMenuItem(save, () =>
+        {
+            sessionRepo.Delete(save);
+            return "ROOT"; // returns to Delete Saved Games menu
+        });
+    }
+
+    return deleteMenu.Run();
+});
+
+rootMenu.AddMenuItem("Configure Game", configMenu.Run);   // Launch configuration system
+
+
 
 rootMenu.Run();
 Console.WriteLine("Finished");

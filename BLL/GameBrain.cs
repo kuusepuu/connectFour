@@ -17,7 +17,7 @@
             return copy;
         }
 
-        public GameConfiguration GetConfig() => Session.Config; // ✅ New getter
+        public GameConfiguration GetConfig() => Session.Config;
         public GameSession GetSession() => Session;
 
         public string GetCurrentPlayerName() => Session.CurrentPlayer == 1 ? "Player 1" : "Player 2";

@@ -6,7 +6,7 @@ public class ConfigRepositoryJson : IRepository<GameConfiguration>
 {
     private readonly JsonSerializerOptions _jsonOptions = new()
     {
-        WriteIndented = true, // Human-readable
+        WriteIndented = true,
         PropertyNameCaseInsensitive = true
     };
 
@@ -19,49 +19,56 @@ public class ConfigRepositoryJson : IRepository<GameConfiguration>
             .ToList();
     }
 
-    public string Save(GameConfiguration data)
+    public string Save(GameConfiguration config)
     {
         var dir = FilesystemHelpers.GetConfigDirectory();
+        Directory.CreateDirectory(dir);
 
-        // Clean up unsafe filename characters
-        var safeName = string.Concat(data.Name.Split(Path.GetInvalidFileNameChars()));
-        if (string.IsNullOrWhiteSpace(safeName))
-            throw new ArgumentException("Configuration name cannot be empty or contain only invalid characters.");
+        string fileName;
 
-        var fileName = $"{safeName} - {data.BoardWidth}x{data.BoardHeight} - win{data.WinCondition}.json";
-        var fullPath = Path.Combine(dir, fileName);
-
-        // Check if file already exists
-        if (File.Exists(fullPath))
+        //If already loaded from file, update it instead of creating new
+        if (!string.IsNullOrEmpty(config.SourceFileName))
         {
-            Console.WriteLine($"A configuration named '{data.Name}' already exists!");
-            Console.Write("Would you like to overwrite it? (y/n): ");
-            var key = Console.ReadKey(true).Key;
-            Console.WriteLine();
+            // If the name has changed, treat it as a new save
+            var currentNameSafe = string.Concat(config.Name.Split(Path.GetInvalidFileNameChars()));
+            var oldNamePart = Path.GetFileNameWithoutExtension(config.SourceFileName)
+                ?.Split(" - ")?[0] ?? "";
 
-            if (key != ConsoleKey.Y)
+            if (!string.Equals(currentNameSafe, oldNamePart, StringComparison.OrdinalIgnoreCase))
             {
-                // Ask for a new name instead
-                Console.Write("Enter a new configuration name: ");
-                var newName = Console.ReadLine()?.Trim();
-
-                if (string.IsNullOrEmpty(newName))
-                    throw new InvalidOperationException("No name provided; canceling save.");
-
-                // Update name and try again recursively
-                data.Name = newName;
-                return Save(data);
+                // Name changed → generate new filename
+                fileName = $"{currentNameSafe} - {config.BoardWidth}x{config.BoardHeight} - win{config.WinCondition}.json";
+            }
+            else
+            {
+                // Same name → update existing file
+                fileName = config.SourceFileName.EndsWith(".json")
+                    ? config.SourceFileName
+                    : config.SourceFileName + ".json";
             }
         }
+        else
+        {
+            //New configuration — sanitize name and generate filename
+            var safeName = string.Concat(config.Name.Split(Path.GetInvalidFileNameChars()));
+            if (string.IsNullOrWhiteSpace(safeName))
+                throw new ArgumentException("Configuration name cannot be empty or contain only invalid characters.");
 
-        // Write JSON safely (to temp file first)
-        var jsonStr = JsonSerializer.Serialize(data, _jsonOptions);
+            fileName = $"{safeName} - {config.BoardWidth}x{config.BoardHeight} - win{config.WinCondition}.json";
+        }
+
+        var fullPath = Path.Combine(dir, fileName);
+
+        //Safe write with temp file
+        var jsonStr = JsonSerializer.Serialize(config, _jsonOptions);
         var tempPath = fullPath + ".tmp";
 
         File.WriteAllText(tempPath, jsonStr);
         File.Move(tempPath, fullPath, overwrite: true);
+        
+        //Update SourceFileName so future saves know this is the same file
+        config.SourceFileName = fileName;
 
-        Console.WriteLine($"Configuration saved as: {fileName}");
         return Path.GetFileNameWithoutExtension(fileName);
     }
 
@@ -74,29 +81,19 @@ public class ConfigRepositoryJson : IRepository<GameConfiguration>
         var jsonText = File.ReadAllText(fullPath);
         var config = JsonSerializer.Deserialize<GameConfiguration>(jsonText, _jsonOptions);
 
-        return config ?? throw new InvalidDataException($"Failed to deserialize configuration file: {id}");
+        if (config == null)
+            throw new InvalidDataException($"Failed to deserialize configuration file: {id}");
+
+        //Track the source file for update support
+        config.SourceFileName = Path.GetFileName(fullPath);
+
+        return config;
     }
 
     public void Delete(string id)
     {
         var fullPath = Path.Combine(FilesystemHelpers.GetConfigDirectory(), id + ".json");
         if (File.Exists(fullPath))
-        {
-            Console.Write($"Are you sure you want to delete '{id}'? (y/n): ");
-            if (Console.ReadKey(true).Key == ConsoleKey.Y)
-            {
-                File.Delete(fullPath);
-                Console.WriteLine("Deleted successfully.");
-            }
-            else
-            {
-                Console.WriteLine("Delete canceled.");
-            }
-        }
-        else
-        {
-            Console.WriteLine("No such file exists.");
-        }
+            File.Delete(fullPath);
     }
 }
-

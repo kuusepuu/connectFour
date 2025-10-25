@@ -12,8 +12,8 @@ namespace ConsoleUI
             int height = gameBoard.GetLength(1);
 
             var playerColor = isPlayer1
-                ? config.Player1Color
-                : config.Player2Color;
+                ? ColorMapper.ToConsoleColor(config.Player1Color)
+                : ColorMapper.ToConsoleColor(config.Player2Color);
 
             // Top row: arrows
             Console.Write("     ");
@@ -70,22 +70,22 @@ namespace ConsoleUI
                     Console.Write("   ");
                     break;
                 case ECellState.Player1:
-                    Console.ForegroundColor = config.Player1Color;
+                    Console.ForegroundColor = ColorMapper.ToConsoleColor(config.Player1Color);;
                     Console.Write(" O ");
                     Console.ResetColor();
                     break;
                 case ECellState.Player2:
-                    Console.ForegroundColor = config.Player2Color;
+                    Console.ForegroundColor = ColorMapper.ToConsoleColor(config.Player2Color);;
                     Console.Write(" O ");
                     Console.ResetColor();
                     break;
                 case ECellState.Player1Wins:
-                    Console.ForegroundColor = config.Player1Color;
+                    Console.ForegroundColor = ColorMapper.ToConsoleColor(config.Player1Color);;
                     Console.Write(" W ");
                     Console.ResetColor();
                     break;
                 case ECellState.Player2Wins:
-                    Console.ForegroundColor = config.Player2Color;
+                    Console.ForegroundColor = ColorMapper.ToConsoleColor(config.Player2Color);;
                     Console.Write(" W ");
                     Console.ResetColor();
                     break;
@@ -99,8 +99,8 @@ namespace ConsoleUI
         {
             var originalColor = Console.ForegroundColor;
             var color = isPlayer1
-                ? config.Player1Color
-                : config.Player2Color;
+                ? ColorMapper.ToConsoleColor(config.Player1Color)
+                : ColorMapper.ToConsoleColor(config.Player2Color);;
 
             Console.ForegroundColor = color;
             Console.WriteLine($"It's {playerName}'s turn!");
@@ -111,8 +111,8 @@ namespace ConsoleUI
         {
             var originalColor = Console.ForegroundColor;
             var color = isPlayer1
-                ? config.Player2Color
-                : config.Player1Color;
+                ? ColorMapper.ToConsoleColor(config.Player2Color)
+                : ColorMapper.ToConsoleColor(config.Player1Color);;
 
             Console.ForegroundColor = color;
             Console.WriteLine($"{winnerName} WINS!");

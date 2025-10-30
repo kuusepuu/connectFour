@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace BLL;
 
-public class GameConfiguration
+public class GameConfiguration : BaseEntity
 {
 
     public string Name { get; set; } = "Classic 7x6";
@@ -49,6 +49,5 @@ public class GameConfiguration
             }
         }
     }
-
     
 }

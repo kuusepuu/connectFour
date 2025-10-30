@@ -6,7 +6,7 @@ public class ConsoleSelector
         /// Lets the user select one item from a list using arrow keys.
         /// Returns the selected ID, or null if the user cancels with ESC/X.
         /// </summary>
-        public static string? SelectFromList(List<string> items, string title)
+        public static string? SelectFromList(List<(string id, string description)> items, string title)
         {
             if (items == null || items.Count == 0)
             {
@@ -49,7 +49,7 @@ public class ConsoleSelector
                         break;
                     case ConsoleKey.Enter:
                         Console.CursorVisible = true;
-                        return items[index];
+                        return items[index].id;
                     case ConsoleKey.Escape:
                     case ConsoleKey.X:
                         Console.CursorVisible = true;

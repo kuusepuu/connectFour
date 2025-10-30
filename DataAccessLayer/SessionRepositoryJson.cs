@@ -13,12 +13,17 @@ public class SessionRepositoryJson : IRepository<GameSession>
 
     private string GetDirectory() => FilesystemHelpers.GetGameDirectory();
 
-    public List<string> List()
+    public List<(string id, string description)> List()
     {
-        var dir = FilesystemHelpers.GetGameDirectory();
+        var dir = GetDirectory();
+
         return Directory
             .EnumerateFiles(dir, "*.json")
-            .Select(f => Path.GetFileNameWithoutExtension(f))
+            .Select(f =>
+            {
+                var nameWithoutExt = Path.GetFileNameWithoutExtension(f);
+                return (id: nameWithoutExt, description: nameWithoutExt);
+            })
             .ToList();
     }
 
@@ -47,6 +52,30 @@ public class SessionRepositoryJson : IRepository<GameSession>
             fileName = $"{safeName}_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.json";
             session.SourceFileName = Path.GetFileNameWithoutExtension(fileName);
         }
+
+        var fullPath = Path.Combine(dir, fileName);
+        var tempPath = fullPath + ".tmp";
+
+        var json = JsonSerializer.Serialize(session, _jsonOptions);
+        File.WriteAllText(tempPath, json);
+        File.Move(tempPath, fullPath, overwrite: true);
+
+        return Path.GetFileNameWithoutExtension(fileName);
+    }
+    
+    public string SaveNew(GameSession session)
+    {
+        var dir = GetDirectory();
+        if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+
+        // Sanitize the name
+        var safeName = string.Concat(session.Name.Split(Path.GetInvalidFileNameChars()));
+        if (string.IsNullOrWhiteSpace(safeName))
+            throw new ArgumentException("Game name cannot be empty or invalid.");
+
+        // Always create a new filename with timestamp
+        var fileName = $"{safeName}_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.json";
+        session.SourceFileName = Path.GetFileNameWithoutExtension(fileName);
 
         var fullPath = Path.Combine(dir, fileName);
         var tempPath = fullPath + ".tmp";

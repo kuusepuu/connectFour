@@ -1,17 +1,25 @@
 ﻿using BLL;
 using ConsoleApp;
-using ConsoleUI;          // ✅ For ConsoleSelector etc.
-using DataAccessLayer;    // ✅ For repositories
+using ConsoleUI; // For ConsoleSelector etc.
+using DataAccessLayer; // For repositories
 using MenuSystem;
+using Microsoft.EntityFrameworkCore;
 
 // ---------------------------
 // Create default configuration
 // ---------------------------
 var config = new GameConfiguration();
+IRepository<GameConfiguration> configRepo;
+IRepository<GameSession> sessionRepo;
 
 // Create repositories (can later be swapped for DB ones)
-var configRepo = new ConfigRepositoryJson();
-var sessionRepo = new SessionRepositoryJson();
+
+//configRepo = new ConfigRepositoryJson();
+//sessionRepo = new SessionRepositoryJson();
+
+using var dbContext = GetDbContext();
+configRepo = new ConfigRepositoryEF(dbContext);
+sessionRepo = new SessionRepositoryEF(dbContext);
 
 // ---------------------------
 // Configuration Menu
@@ -19,10 +27,10 @@ var sessionRepo = new SessionRepositoryJson();
 var configMenu = GameConfigurationMenu.Create(
     config,
     configRepo,
-    ConsoleBoardSelector.EnterName,                // Input for config name
-    ConsoleBoardSelector.ArrowAdjust,              // Arrow-based numeric adjuster
-    playerNum => ConsoleColorSelector.ChooseColor(config, playerNum),  // Color chooser
-    list => ConsoleSelector.SelectFromList(list, "Select Configuration")   // Interactive selection
+    ConsoleBoardSelector.EnterName, // Input for config name
+    ConsoleBoardSelector.ArrowAdjust, // Arrow-based numeric adjuster
+    playerNum => ConsoleColorSelector.ChooseColor(config, playerNum), // Color chooser
+    list => ConsoleSelector.SelectFromList(list, "Select Configuration") // Interactive selection
 );
 
 // ---------------------------
@@ -33,7 +41,7 @@ var rootMenu = new Menu("Connect 4 Main Menu", EMenuLevel.Root);
 rootMenu.AddMenuItem("Play New Game!", () =>
 {
     var session = new GameSession(config);
-    var controller = new GameController(session);
+    var controller = new GameController(session, sessionRepo);
     controller.GameLoop();
     return "";
 });
@@ -44,10 +52,10 @@ rootMenu.AddMenuItem("Play Saved Game", () =>
 
     foreach (var save in sessionRepo.List())
     {
-        playSavedMenu.AddMenuItem(save, () =>
+        playSavedMenu.AddMenuItem(save.description, () =>
         {
-            var loaded = sessionRepo.Load(save);
-            var controller = new GameController(loaded);
+            var loaded = sessionRepo.Load(save.id);
+            var controller = new GameController(loaded, sessionRepo);
             controller.GameLoop();
             return "";
         });
@@ -62,9 +70,9 @@ rootMenu.AddMenuItem("Delete Saved Game", () =>
 
     foreach (var save in sessionRepo.List())
     {
-        deleteMenu.AddMenuItem(save, () =>
+        deleteMenu.AddMenuItem(save.description, () =>
         {
-            sessionRepo.Delete(save);
+            sessionRepo.Delete(save.id);
             return "ROOT"; // returns to Delete Saved Games menu
         });
     }
@@ -72,9 +80,32 @@ rootMenu.AddMenuItem("Delete Saved Game", () =>
     return deleteMenu.Run();
 });
 
-rootMenu.AddMenuItem("Configure Game", configMenu.Run);   // Launch configuration system
-
+rootMenu.AddMenuItem("Configure Game", configMenu.Run); // Launch configuration system
 
 
 rootMenu.Run();
 Console.WriteLine("Finished");
+
+AppDbContext GetDbContext()
+{
+    // ========================= DB STUFF ========================
+    var homeDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+    homeDirectory = homeDirectory + Path.DirectorySeparatorChar;
+
+    // We are using SQLite
+    var connectionString = $"Data Source={homeDirectory}app.db";
+
+    var contextOptions = new DbContextOptionsBuilder<AppDbContext>()
+        .UseSqlite(connectionString)
+        .EnableDetailedErrors()
+        .EnableSensitiveDataLogging()
+        //.LogTo(Console.WriteLine)
+        .Options;
+
+    var dbContext = new AppDbContext(contextOptions);
+
+    // apply any pending migrations (recreates db as needed)
+    dbContext.Database.Migrate();
+
+    return dbContext;
+}

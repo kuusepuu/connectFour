@@ -1,7 +1,7 @@
 using BLL;
 using ConsoleUI;
 using DataAccessLayer;
-using MenuSystem;
+using Microsoft.EntityFrameworkCore; 
 
 namespace ConsoleApp
 {
@@ -9,10 +9,12 @@ namespace ConsoleApp
     {
 
         private GameBrain Brain { get; }
+        private readonly IRepository<GameSession> _sessionRepo; 
 
-        public GameController(GameSession session)
+        public GameController(GameSession session, IRepository<GameSession> sessionRepo)
         {
             Brain = new GameBrain(session);
+            _sessionRepo = sessionRepo; // DB-backed repo 
         }
 
         public void GameLoop()
@@ -35,7 +37,7 @@ namespace ConsoleApp
                     Console.Clear();
                     Ui.DrawBoard(Brain.GetBoard(), config, selectedColumn, Brain.IsNextPlayer1());
                     Ui.ShowCurrentPlayer(Brain.GetCurrentPlayerName(), config, Brain.IsNextPlayer1());
-                    Console.WriteLine("Move with arrows, Enter to drop, X to exit, S to save, U to update save");
+                    Console.WriteLine("Move with arrows, Enter to drop, X to exit, S to save as new, U to save/update");
 
                     var key = Console.ReadKey(true).Key;
                     switch (key)
@@ -49,7 +51,7 @@ namespace ConsoleApp
                         case ConsoleKey.Enter:
                             columnChosen = true;
                             break;
-                        case ConsoleKey.S:
+                        case ConsoleKey.U:
                             if (string.IsNullOrEmpty(Brain.GetSession().SourceFileName))
                             {
                                 // First save — ask user for name
@@ -64,8 +66,23 @@ namespace ConsoleApp
                                 Brain.GetSession().Name = string.Concat(inputName.Split(Path.GetInvalidFileNameChars()));
                             }
 
-                            sessionRepo.Save(Brain.GetSession());
+                            _sessionRepo.Save(Brain.GetSession());
                             Console.WriteLine("Game saved!");
+                            Console.ReadKey(true);
+                            break;
+                        case ConsoleKey.S: // "Save New"
+                            string? newName;
+                            do
+                            {
+                                Console.Write("Enter a name for the new save: ");
+                                newName = Console.ReadLine()?.Trim();
+                            } while (string.IsNullOrWhiteSpace(newName));
+
+                            Brain.GetSession().Name = string.Concat(newName.Split(Path.GetInvalidFileNameChars()));
+
+                            // Use SaveNew to create a new file/ID
+                            _sessionRepo.SaveNew(Brain.GetSession());
+                            Console.WriteLine("Game saved as new!");
                             Console.ReadKey(true);
                             break;
                         case ConsoleKey.X:

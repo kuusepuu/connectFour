@@ -11,7 +11,7 @@ namespace MenuSystem
             Func<string> enterName,
             Func<int, int, int, string, int> adjustValue,
             Func<int, string> chooseColor,
-            Func<List<string>, string?> selectConfigId // <-- UI layer delegate
+            Func<List<(string id, string description)>, string?> selectConfigId // <-- UI layer delegate
         )
         {
             var menu = new Menu("Game Configuration", EMenuLevel.First);
@@ -37,6 +37,15 @@ namespace MenuSystem
                 RefreshLabels(menu, config);
                 return "";
             });
+            
+            // --- Save as New Configuration ---
+            menu.AddMenuItem("Save Configuration as New", () =>
+            {
+                var newId = configRepo.SaveNew(config);
+                config.SourceFileName = newId + ".json";
+                RefreshLabels(menu, config);
+                return "";
+            });
 
             // --- Load Configuration ---
             menu.AddMenuItem("Load Configuration", () =>
@@ -48,7 +57,19 @@ namespace MenuSystem
                 if (id == null) return "";
 
                 var loaded = configRepo.Load(id);
-                config.CopyFrom(loaded);
+                
+                // Different behavior depending on repository type
+                if (configRepo is ConfigRepositoryJson)
+                {
+                    // JSON repo -> keep same reference (menus etc.)
+                    config.CopyFrom(loaded);
+                }
+                else
+                {
+                    // EF repo -> replace object entirely
+                    config = loaded;
+                }
+                
                 config.SourceFileName = id + ".json";
                 boardMenu.RefreshMenu();
                 playerMenu.RefreshMenu();

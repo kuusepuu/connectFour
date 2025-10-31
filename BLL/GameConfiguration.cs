@@ -7,7 +7,7 @@ public class GameConfiguration : BaseEntity
 
     public string Name { get; set; } = "Classic 7x6";
     
-    [JsonIgnore]
+    [JsonIgnore] // lisa not mapped
     public string? SourceFileName { get; set; } = null;
     public int BoardWidth { get; set; } = 7;
     public int BoardHeight { get; set; } = 6;

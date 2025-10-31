@@ -17,28 +17,6 @@ namespace DataAccessLayer.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "9.0.10");
 
-            modelBuilder.Entity("BLL.ConfInSession", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("TEXT");
-
-                    b.Property<Guid>("GameSessionId")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("InPlayConfId")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("GameSessionId");
-
-                    b.HasIndex("InPlayConfId");
-
-                    b.ToTable("ConfInSession");
-                });
-
             modelBuilder.Entity("BLL.GameConfiguration", b =>
                 {
                     b.Property<Guid>("Id")
@@ -92,6 +70,9 @@ namespace DataAccessLayer.Migrations
                     b.Property<int>("CurrentPlayer")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("InPlayConfId")
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("IsFinished")
                         .HasColumnType("INTEGER");
 
@@ -113,6 +94,8 @@ namespace DataAccessLayer.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("InPlayConfId");
 
                     b.ToTable("GameSessions");
                 });
@@ -157,28 +140,19 @@ namespace DataAccessLayer.Migrations
                     b.ToTable("InPlayConfs");
                 });
 
-            modelBuilder.Entity("BLL.ConfInSession", b =>
+            modelBuilder.Entity("BLL.GameSession", b =>
                 {
-                    b.HasOne("BLL.GameSession", "GameSession")
-                        .WithMany("ConfInSession")
-                        .HasForeignKey("GameSessionId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("BLL.InPlayConf", "InPlayConf")
-                        .WithMany()
+                        .WithMany("GameSessions")
                         .HasForeignKey("InPlayConfId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("GameSession");
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("InPlayConf");
                 });
 
-            modelBuilder.Entity("BLL.GameSession", b =>
+            modelBuilder.Entity("BLL.InPlayConf", b =>
                 {
-                    b.Navigation("ConfInSession");
+                    b.Navigation("GameSessions");
                 });
 #pragma warning restore 612, 618
         }

@@ -20,8 +20,9 @@ public class InPlayConf
     public string Player2Color { get; set; } = "";
     public EPlayerType P1Type { get; set; }
     public EPlayerType P2Type { get; set; }
+    public ICollection<GameSession> GameSessions { get; set; } = new List<GameSession>();
 
-    // Optional link to master config
+    //Optional link to master config
     //public Guid? ConfigurationId { get; set; }
     //public GameConfiguration? Configuration { get; set; }
 

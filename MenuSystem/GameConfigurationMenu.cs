@@ -58,17 +58,9 @@ namespace MenuSystem
 
                 var loaded = configRepo.Load(id);
                 
-                // Different behavior depending on repository type
-                if (configRepo is ConfigRepositoryJson)
-                {
-                    // JSON repo -> keep same reference (menus etc.)
+
                     config.CopyFrom(loaded);
-                }
-                else
-                {
-                    // EF repo -> replace object entirely
-                    config = loaded;
-                }
+                
                 
                 config.SourceFileName = id + ".json";
                 boardMenu.RefreshMenu();

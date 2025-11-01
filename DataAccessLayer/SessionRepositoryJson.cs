@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore.ValueGeneration.Internal;
+
 namespace DataAccessLayer;
 
 using BLL;
@@ -55,6 +57,7 @@ public class SessionRepositoryJson : IRepository<GameSession>
 
         var fullPath = Path.Combine(dir, fileName);
         var tempPath = fullPath + ".tmp";
+        session.ToFlatBoardJson();
 
         var json = JsonSerializer.Serialize(session, _jsonOptions);
         File.WriteAllText(tempPath, json);
@@ -79,6 +82,7 @@ public class SessionRepositoryJson : IRepository<GameSession>
 
         var fullPath = Path.Combine(dir, fileName);
         var tempPath = fullPath + ".tmp";
+        session.ToFlatBoardJson();
 
         var json = JsonSerializer.Serialize(session, _jsonOptions);
         File.WriteAllText(tempPath, json);
@@ -98,6 +102,7 @@ public class SessionRepositoryJson : IRepository<GameSession>
         var jsonText = File.ReadAllText(fullPath);
         var session = JsonSerializer.Deserialize<GameSession>(jsonText, _jsonOptions)
                       ?? throw new InvalidDataException($"Failed to deserialize '{id}'.");
+        session.RestoreBoardFromFlat(session.SerializedBoard, session.Config.BoardWidth, session.Config.BoardHeight);
 
         // Track where it came from (for Save updates)
         session.SourceFileName = id;

@@ -3,10 +3,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DataAccessLayer;
 
-public class SessionRepositoryEF: IRepository<GameSession>
+public class SessionRepositoryEF : IRepository<GameSession>
 {
     private readonly AppDbContext _dbContext;
-    
+
     public SessionRepositoryEF(AppDbContext dbContext)
     {
         _dbContext = dbContext;
@@ -26,59 +26,56 @@ public class SessionRepositoryEF: IRepository<GameSession>
         }
         
         return result;
+
     }
 
-     public string Save(GameSession data)
+    public string Save(GameSession data)
     {
-        // Compute snapshot ID from config (deduplicate InPlayConf)
+        // --- Create or reuse snapshot ---
         var inPlayConfId = InPlayConf.ComputeHash(data.Config);
-        var inPlayConf = _dbContext.InPlayConfs
-            .Find(inPlayConfId) ?? InPlayConf.FromConfig(data.Config);
+        var inPlayConf = _dbContext.InPlayConfs.Find(inPlayConfId)
+                         ?? InPlayConf.FromConfig(data.Config);
 
         if (_dbContext.InPlayConfs.Find(inPlayConfId) == null)
             _dbContext.InPlayConfs.Add(inPlayConf);
 
-        // Try to find existing GameSession
+        // --- Serialize the board explicitly ---
+        var flat = data.ToFlatBoard();
+
+        // --- Update or insert session ---
         var existing = _dbContext.GameSessions
             .Include(gs => gs.InPlayConf)
             .FirstOrDefault(gs => gs.Id == data.Id);
 
         if (existing != null)
         {
-            // Update fields
             existing.Name = data.Name;
-            existing.SerializedBoard = data.SerializedBoard;
+            existing.SerializedBoard = flat;
             existing.CurrentPlayer = data.CurrentPlayer;
             existing.IsFinished = data.IsFinished;
             existing.MoveCount = data.MoveCount;
             existing.Winner = data.Winner;
-
-            // Update InPlayConf link
             existing.InPlayConf = inPlayConf;
         }
         else
         {
-            // Create new GameSession
+            //make shorter
             var newSession = new GameSession
             {
-                Id = data.Id == Guid.Empty ? Guid.NewGuid() : data.Id,
+                Id = data.Id,
                 Name = data.Name,
-                SerializedBoard = data.SerializedBoard,
+                SerializedBoard = flat,
                 CurrentPlayer = data.CurrentPlayer,
                 IsFinished = data.IsFinished,
                 MoveCount = data.MoveCount,
                 Winner = data.Winner,
                 InPlayConf = inPlayConf
             };
-
             _dbContext.GameSessions.Add(newSession);
         }
 
         _dbContext.SaveChanges();
-
-        // Cleanup any orphaned InPlayConf
         CleanupOrphanInPlayConfs();
-
         return data.Id.ToString();
     }
 
@@ -94,12 +91,10 @@ public class SessionRepositoryEF: IRepository<GameSession>
 
         var session = _dbContext.GameSessions
             .Include(gs => gs.InPlayConf)
-            .FirstOrDefault(gs => gs.Id == guid);
+            .AsNoTracking()
+            .FirstOrDefault(gs => gs.Id == guid)
+            ?? throw new KeyNotFoundException($"GameSession {id} not found.");
 
-        if (session == null)
-            throw new KeyNotFoundException($"GameSession {id} not found.");
-
-        // Rebuild GameConfiguration from InPlayConf
         var ipc = session.InPlayConf!;
         session.Config = new GameConfiguration
         {
@@ -113,6 +108,9 @@ public class SessionRepositoryEF: IRepository<GameSession>
             P1Type = ipc.P1Type,
             P2Type = ipc.P2Type
         };
+
+        // ---  Explicit reconstruction of the board ---
+        session.RestoreBoardFromFlat(session.SerializedBoard, ipc.BoardWidth, ipc.BoardHeight);
 
         return session;
     }
@@ -128,22 +126,18 @@ public class SessionRepositoryEF: IRepository<GameSession>
 
         _dbContext.GameSessions.Remove(session);
         _dbContext.SaveChanges();
-
-        // Cleanup any InPlayConf now orphaned
         CleanupOrphanInPlayConfs();
     }
 
-
-    /// Removes any InPlayConf that no longer has any GameSession referencing it.
     private void CleanupOrphanInPlayConfs()
     {
-        var orphanConfs = _dbContext.InPlayConfs
+        var orphans = _dbContext.InPlayConfs
             .Where(ipc => !_dbContext.GameSessions.Any(gs => gs.InPlayConfId == ipc.Id))
             .ToList();
 
-        if (orphanConfs.Any())
+        if (orphans.Count > 0)
         {
-            _dbContext.InPlayConfs.RemoveRange(orphanConfs);
+            _dbContext.InPlayConfs.RemoveRange(orphans);
             _dbContext.SaveChanges();
         }
     }

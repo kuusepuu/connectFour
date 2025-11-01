@@ -37,7 +37,7 @@ namespace MenuSystem
                 RefreshLabels(menu, config);
                 return "";
             });
-            
+
             // --- Save as New Configuration ---
             menu.AddMenuItem("Save Configuration as New", () =>
             {
@@ -58,10 +58,8 @@ namespace MenuSystem
 
                 var loaded = configRepo.Load(id);
                 
+                config.CopyFrom(loaded);
 
-                    config.CopyFrom(loaded);
-                
-                
                 config.SourceFileName = id + ".json";
                 boardMenu.RefreshMenu();
                 playerMenu.RefreshMenu();
@@ -82,7 +80,7 @@ namespace MenuSystem
                 RefreshLabels(menu, config);
                 return "";
             });
-            
+
             RefreshLabels(menu, config);
             return menu;
         }
@@ -91,7 +89,7 @@ namespace MenuSystem
         {
             menu.UpdateMenuItem(0,
                 $"Board: {config.BoardWidth}x{config.BoardHeight}, Win {config.WinCondition}, Cylindrical {(config.IsCylindrical ? "ON" : "OFF")}");
-            
+
             menu.UpdateMenuItem(1,
                 $"Players: P1 {config.Player1Color}/{config.P1Type}, P2 {config.Player2Color}/{config.P2Type}");
         }

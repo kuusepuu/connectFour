@@ -52,7 +52,8 @@ namespace ConsoleApp
                             columnChosen = true;
                             break;
                         case ConsoleKey.U:
-                            if (string.IsNullOrEmpty(Brain.GetSession().SourceFileName))
+                            var session = Brain.GetSession();
+                            if (string.IsNullOrEmpty(session.SourceFileName)) //figure out how to track db
                             {
                                 // First save — ask user for name
                                 string? inputName;
@@ -66,7 +67,7 @@ namespace ConsoleApp
                                 Brain.GetSession().Name = string.Concat(inputName.Split(Path.GetInvalidFileNameChars()));
                             }
 
-                            _sessionRepo.Save(Brain.GetSession());
+                            _sessionRepo.Save(session);
                             Console.WriteLine("Game saved!");
                             Console.ReadKey(true);
                             break;

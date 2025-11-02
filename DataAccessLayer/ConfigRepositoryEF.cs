@@ -55,13 +55,24 @@ public class ConfigRepositoryEF: IRepository<GameConfiguration>
     
     public string SaveNew(GameConfiguration data)
     {
-        // Assign a new Guid so EF treats it as a new entity
-        data.Id = Guid.NewGuid();
+        var newConfig = new GameConfiguration()
+        {
+            Id = Guid.NewGuid(),
+            Name = data.Name,
+            BoardWidth = data.BoardWidth,
+            BoardHeight = data.BoardHeight,
+            WinCondition = data.WinCondition,
+            IsCylindrical = data.IsCylindrical,
+            Player1Color = data.Player1Color,
+            Player2Color = data.Player2Color,
+            P1Type = data.P1Type,
+            P2Type = data.P2Type
+        };
 
-        _dbContext.GameConfigurations.Add(data);
+        _dbContext.GameConfigurations.Add(newConfig);
         _dbContext.SaveChanges();
 
-        return data.Id.ToString();
+        return newConfig.Id.ToString();
     }
 
     public GameConfiguration Load(string id)

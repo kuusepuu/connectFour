@@ -33,12 +33,13 @@ public class SessionRepositoryEF : IRepository<GameSession>
     {
         // --- Create or reuse snapshot ---
         var inPlayConfId = InPlayConf.ComputeHash(data.Config);
-        var inPlayConf = _dbContext.InPlayConfs.Find(inPlayConfId)
-                         ?? InPlayConf.FromConfig(data.Config);
-
-        if (_dbContext.InPlayConfs.Find(inPlayConfId) == null)
+        var inPlayConf = _dbContext.InPlayConfs.Find(inPlayConfId);
+        if (inPlayConf == null)
+        {
+            inPlayConf = InPlayConf.FromConfig(data.Config);
             _dbContext.InPlayConfs.Add(inPlayConf);
-
+        }
+        
         // --- Serialize the board explicitly ---
         var flat = data.ToFlatBoard();
 
@@ -81,8 +82,19 @@ public class SessionRepositoryEF : IRepository<GameSession>
 
     public string SaveNew(GameSession data)
     {
-        data.Id = Guid.NewGuid();
-        return Save(data);
+        var newSession = new GameSession()
+        {
+            Id = Guid.NewGuid(),
+            Name = data.Name,
+            SerializedBoard = data.SerializedBoard,
+            CurrentPlayer = data.CurrentPlayer,
+            IsFinished = data.IsFinished,
+            MoveCount = data.MoveCount,
+            Winner = data.Winner,
+            InPlayConf = InPlayConf.FromConfig(data.Config)
+        };
+        
+        return Save(newSession);
     }
 
     public GameSession Load(string id)

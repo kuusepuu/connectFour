@@ -20,6 +20,7 @@ IRepository<GameSession> sessionRepo;
 using var dbContext = GetDbContext();
 configRepo = new ConfigRepositoryEF(dbContext);
 sessionRepo = new SessionRepositoryEF(dbContext);
+Console.OutputEncoding = System.Text.Encoding.UTF8;
 
 // ---------------------------
 // Configuration Menu

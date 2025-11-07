@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json.Serialization;
 
 namespace BLL;
@@ -7,7 +9,7 @@ public class GameConfiguration : BaseEntity
 
     public string Name { get; set; } = "Classic 7x6";
     
-    [JsonIgnore] // lisa not mapped
+    [JsonIgnore] [NotMapped]
     public string? SourceFileName { get; set; } = null;
     public int BoardWidth { get; set; } = 7;
     public int BoardHeight { get; set; } = 6;

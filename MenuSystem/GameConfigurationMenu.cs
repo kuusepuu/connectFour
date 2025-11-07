@@ -11,13 +11,12 @@ namespace MenuSystem
             Func<string> enterName,
             Func<int, int, int, string, int> adjustValue,
             Func<int, string> chooseColor,
-            Func<List<(string id, string description)>, string?> selectConfigId
+            Func<List<(string id, string description)>, string?> selectConfigId // <-- UI layer delegate
         )
         {
             var menu = new Menu("Game Configuration", EMenuLevel.First);
 
             // --- Info labels ---
-            //TODO: make them unchoosable
             menu.AddMenuItem("", () => ""); // Board Configuration summary
             menu.AddMenuItem("", () => ""); // Player summary
 
@@ -49,39 +48,50 @@ namespace MenuSystem
             });
 
             // --- Load Configuration ---
-            //TODO: make normal menu
             menu.AddMenuItem("Load Configuration", () =>
             {
                 var list = configRepo.List();
                 if (list.Count == 0) return "";
-
-                var id = selectConfigId(list);
-                if (id == null) return "";
-
-                var loaded = configRepo.Load(id);
                 
-                config.CopyFrom(loaded);
+                var loadMenu = new Menu("Load Configuration", EMenuLevel.Deep);
 
-                config.SourceFileName = id + ".json";
-                boardMenu.RefreshMenu();
-                playerMenu.RefreshMenu();
-                RefreshLabels(menu, config);
-                return "";
+                foreach (var configItem in list)
+                {
+                    //for testing, remove id later
+                    loadMenu.AddMenuItem(configItem.description + " " +configItem.id, () =>
+                    {
+                        var loaded = configRepo.Load(configItem.id);
+                        config.CopyFrom(loaded);
+                        config.SourceFileName = configItem.id + ".json";
+
+                        boardMenu.RefreshMenu();
+                        playerMenu.RefreshMenu();
+                        RefreshLabels(menu, config);
+
+                        return "BACK";
+                    });
+                }
+
+                return loadMenu.Run();
             });
 
             // --- Delete Configuration ---
-            //TODO: make normal menu
             menu.AddMenuItem("Delete Configuration", () =>
             {
                 var list = configRepo.List();
                 if (list.Count == 0) return "";
+                var deleteMenu = new Menu("Delete Configuration", EMenuLevel.Deep);
 
-                var id = selectConfigId(list);
-                if (id == null) return "";
-
-                configRepo.Delete(id);
-                RefreshLabels(menu, config);
-                return "";
+                foreach (var configItem in list)
+                {
+                    deleteMenu.AddMenuItem(configItem.description + " " +configItem.id, () =>
+                    {
+                        configRepo.Delete(configItem.id);
+                        RefreshLabels(menu, config);
+                        return "BACK";
+                    });
+                }
+                return deleteMenu.Run();
             });
 
             RefreshLabels(menu, config);

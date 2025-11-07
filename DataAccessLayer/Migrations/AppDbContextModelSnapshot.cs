@@ -50,9 +50,6 @@ namespace DataAccessLayer.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("SourceFileName")
-                        .HasColumnType("TEXT");
-
                     b.Property<int>("WinCondition")
                         .HasColumnType("INTEGER");
 

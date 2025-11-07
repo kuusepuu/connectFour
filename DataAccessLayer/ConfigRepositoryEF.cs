@@ -18,6 +18,7 @@ public class ConfigRepositoryEF: IRepository<GameConfiguration>
         {
             res.Add(
                 (
+                    //TODO: add more info to name either here or in save
                     dbConf.Id.ToString(),
                     dbConf.Name
                 )

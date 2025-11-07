@@ -19,6 +19,7 @@ public class SessionRepositoryEF : IRepository<GameSession>
         {
             result.Add(
                 (
+                    //TODO: add more info to name either here or in save
                     dbSession.Id.ToString(),
                     dbSession.Name
                 )
@@ -60,7 +61,6 @@ public class SessionRepositoryEF : IRepository<GameSession>
         }
         else
         {
-            //make shorter
             var newSession = new GameSession
             {
                 Id = data.Id,

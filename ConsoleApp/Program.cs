@@ -12,7 +12,6 @@ var config = new GameConfiguration();
 IRepository<GameConfiguration> configRepo;
 IRepository<GameSession> sessionRepo;
 
-// Create repositories (can later be swapped for DB ones)
 
 //configRepo = new ConfigRepositoryJson();
 //sessionRepo = new SessionRepositoryJson();

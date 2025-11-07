@@ -11,12 +11,13 @@ namespace MenuSystem
             Func<string> enterName,
             Func<int, int, int, string, int> adjustValue,
             Func<int, string> chooseColor,
-            Func<List<(string id, string description)>, string?> selectConfigId // <-- UI layer delegate
+            Func<List<(string id, string description)>, string?> selectConfigId
         )
         {
             var menu = new Menu("Game Configuration", EMenuLevel.First);
 
             // --- Info labels ---
+            //TODO: make them unchoosable
             menu.AddMenuItem("", () => ""); // Board Configuration summary
             menu.AddMenuItem("", () => ""); // Player summary
 
@@ -48,6 +49,7 @@ namespace MenuSystem
             });
 
             // --- Load Configuration ---
+            //TODO: make normal menu
             menu.AddMenuItem("Load Configuration", () =>
             {
                 var list = configRepo.List();
@@ -68,6 +70,7 @@ namespace MenuSystem
             });
 
             // --- Delete Configuration ---
+            //TODO: make normal menu
             menu.AddMenuItem("Delete Configuration", () =>
             {
                 var list = configRepo.List();

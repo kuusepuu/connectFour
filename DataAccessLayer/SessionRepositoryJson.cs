@@ -51,6 +51,7 @@ public class SessionRepositoryJson : IRepository<GameSession>
             if (string.IsNullOrWhiteSpace(safeName))
                 throw new ArgumentException("Game name cannot be empty or invalid.");
 
+            //TODO: add more info to name like in config
             fileName = $"{safeName}_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.json";
             session.SourceFileName = Path.GetFileNameWithoutExtension(fileName);
         }

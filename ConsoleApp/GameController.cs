@@ -53,7 +53,7 @@ namespace ConsoleApp
                             break;
                         case ConsoleKey.U:
                             var session = Brain.GetSession();
-                            if (string.IsNullOrEmpty(session.SourceFileName)) //figure out how to track db
+                            if (string.IsNullOrEmpty(session.SourceFileName)) //TODO: figure out how to track db
                             {
                                 // First save — ask user for name
                                 string? inputName;

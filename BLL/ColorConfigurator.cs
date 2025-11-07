@@ -2,6 +2,7 @@ namespace BLL;
 
 public static class ColorConfigurator
 {
+    //TODO: switch out for enum
     private static readonly string[] AllColors =
         { "Red", "Yellow", "Green", "Blue", "Cyan", "Magenta", "White" };
 
@@ -14,7 +15,7 @@ public static class ColorConfigurator
 
         return AllColors.Except(new[] { otherColor });
     }
-
+    //unneccessary
     public static void SetPlayerColor(GameConfiguration config, int playerNumber, string colorName)
     {
         if (playerNumber == 1) config.Player1Color = colorName;

@@ -1,0 +1,29 @@
+﻿@page
+@using Microsoft.EntityFrameworkCore.Infrastructure
+@model IndexModel
+@{
+    ViewData["Title"] = "Home page";
+}
+
+<a asp-page="./NewGame">New Game</a>
+
+
+<table class="table table-striped">
+    <thead>
+    <tr>
+        <th>Id</th>
+        <th>Description</th>
+    </tr>
+    </thead>
+    <tbody>
+    @foreach (var conf in Model.Sessions)
+    {
+        <tr>
+            <td>@conf.id</td>
+            <td>@conf.description</td>
+        </tr>
+    }
+    </tbody>
+</table>
+
+

@@ -1,0 +1,24 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using BLL;
+using DataAccessLayer;
+
+namespace WebApp.Pages;
+
+public class IndexModel : PageModel
+{
+    private readonly IRepository<GameSession> _sessionRepo;
+    
+    public IndexModel(IRepository<GameSession> sessionRepo)
+    {
+        _sessionRepo = sessionRepo;
+    }
+
+    public List<(string id, string description)> Sessions { get; set; } = default!;
+    
+    public async void OnGetAsync()
+    {
+        Sessions = await _sessionRepo.ListAsync();
+    }
+    
+}

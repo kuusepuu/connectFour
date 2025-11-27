@@ -27,6 +27,7 @@ public class GamePlay : PageModel
         {
             int targetRow = GameBrain.GetNextEmptyRow(move.Value);
             GameBrain.CommitMove(move.Value, targetRow);
+            GameBrain.CheckWinner(move.Value,  targetRow);
             
             _sessionRepo.Save(session);
         }

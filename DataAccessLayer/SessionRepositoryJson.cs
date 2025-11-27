@@ -28,6 +28,11 @@ public class SessionRepositoryJson : IRepository<GameSession>
             })
             .ToList();
     }
+    
+    public async Task<List<(string id, string description)>> ListAsync()
+    {
+        return List();
+    }
 
     public string Save(GameSession session)
     {
@@ -79,7 +84,6 @@ public class SessionRepositoryJson : IRepository<GameSession>
 
         // Always create a new filename with timestamp
         var fileName = $"{safeName}_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.json";
-        session.SourceFileName = Path.GetFileNameWithoutExtension(fileName);
 
         var fullPath = Path.Combine(dir, fileName);
         var tempPath = fullPath + ".tmp";

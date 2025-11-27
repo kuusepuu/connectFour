@@ -19,13 +19,13 @@ namespace ConsoleApp
 
         public void GameLoop()
         {
-            var sessionRepo = new SessionRepositoryJson();
             bool gameOver = false;
             int selectedColumn = 0;
             var config = Brain.GetConfig(); // Get configuration once
 
             do
             {
+                _sessionRepo.Save(Brain.GetSession());
                 Console.Clear();
                 Ui.DrawBoard(Brain.GetBoard(), config);
                 Ui.ShowCurrentPlayer(Brain.GetCurrentPlayerName(), config, Brain.IsNextPlayer1());
@@ -37,7 +37,8 @@ namespace ConsoleApp
                     Console.Clear();
                     Ui.DrawBoard(Brain.GetBoard(), config, selectedColumn, Brain.IsNextPlayer1());
                     Ui.ShowCurrentPlayer(Brain.GetCurrentPlayerName(), config, Brain.IsNextPlayer1());
-                    Console.WriteLine("Move with arrows, Enter to drop, X to exit, S to save as new, U to save/update");
+                    Console.WriteLine("Game is saved and updated automatically!");
+                    Console.WriteLine("Move with arrows, Enter to drop, X to exit, S to save as new");
 
                     var key = Console.ReadKey(true).Key;
                     switch (key)
@@ -51,26 +52,6 @@ namespace ConsoleApp
                         case ConsoleKey.Enter:
                             columnChosen = true;
                             break;
-                        case ConsoleKey.U:
-                            var session = Brain.GetSession();
-                            if (string.IsNullOrEmpty(session.SourceFileName)) //TODO: figure out how to track db
-                            {
-                                // First save — ask user for name
-                                string? inputName;
-                                do
-                                {
-                                    Console.Write("Enter a name for your game: ");
-                                    inputName = Console.ReadLine()?.Trim();
-                                } while (string.IsNullOrWhiteSpace(inputName));
-
-                                // Sanitize input
-                                Brain.GetSession().Name = string.Concat(inputName.Split(Path.GetInvalidFileNameChars()));
-                            }
-
-                            _sessionRepo.Save(session);
-                            Console.WriteLine("Game saved!");
-                            Console.ReadKey(true);
-                            break;
                         case ConsoleKey.S: // "Save New"
                             string? newName;
                             do
@@ -78,15 +59,17 @@ namespace ConsoleApp
                                 Console.Write("Enter a name for the new save: ");
                                 newName = Console.ReadLine()?.Trim();
                             } while (string.IsNullOrWhiteSpace(newName));
+                            
+                            Brain.GetSession().Name = $"{newName}_{Brain.GetSession().Name}";
 
-                            Brain.GetSession().Name = string.Concat(newName.Split(Path.GetInvalidFileNameChars()));
-
-                            // Use SaveNew to create a new file/ID
+                            // Create the new snapshot
                             _sessionRepo.SaveNew(Brain.GetSession());
                             Console.WriteLine("Game saved as new!");
                             Console.ReadKey(true);
                             break;
+
                         case ConsoleKey.X:
+                            _sessionRepo.Save(Brain.GetSession());
                             columnChosen = true;
                             gameOver = true;
                             break;
@@ -122,6 +105,7 @@ namespace ConsoleApp
                     Console.Clear();
                     Ui.DrawBoard(Brain.GetBoard(), config);
                     Console.WriteLine("It's a draw!");
+                    _sessionRepo.Save(Brain.GetSession());
                     gameOver = true;
                 }
 

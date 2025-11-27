@@ -6,9 +6,6 @@ namespace BLL;
 
 public class GameConfiguration : BaseEntity
 {
-
-    public string Name { get; set; } = "Classic 7x6";
-    
     [JsonIgnore] [NotMapped]
     public string? SourceFileName { get; set; } = null;
     public int BoardWidth { get; set; } = 7;
@@ -21,12 +18,14 @@ public class GameConfiguration : BaseEntity
 
     public string Player1Color { get; set; } = new("Red");
     public string Player2Color { get; set; } = new("Blue");
+    
+    [NotMapped] [JsonIgnore]
+    public string ShortId => $"{(IsCylindrical ? "Cyl" : "Classic")}-{BoardWidth}x{BoardHeight}-win{WinCondition}";
 
     public GameConfiguration() { }
 
     public GameConfiguration(string name, int width, int height, int winCondition, bool isCylindrical = false)
     {
-        Name = name;
         BoardWidth = width;
         BoardHeight = height;
         WinCondition = winCondition;
@@ -35,7 +34,7 @@ public class GameConfiguration : BaseEntity
 
     public override string ToString()
     {
-        return $"{Name}: {BoardWidth}x{BoardHeight}, Win {WinCondition}" + (IsCylindrical ? " (Cylindrical)" : "");
+        return  (IsCylindrical ? "(Cylindrical) " : "Classic ") + $"{BoardWidth}x{BoardHeight}, Win {WinCondition}, ({Player1Color}) {P1Type} vs ({Player2Color}) {P2Type}";
     }
     
     public void CopyFrom(GameConfiguration src)

@@ -25,6 +25,11 @@ public class ConfigRepositoryJson : IRepository<GameConfiguration>
             })
             .ToList();
     }
+    
+    public async Task<List<(string id, string description)>> ListAsync()
+    {
+        return List();
+    }
 
     public string Save(GameConfiguration config)
     {
@@ -44,7 +49,7 @@ public class ConfigRepositoryJson : IRepository<GameConfiguration>
         else
         {
             //New configuration — sanitize name and generate filename
-            var safeName = string.Concat(config.Name.Split(Path.GetInvalidFileNameChars()));
+            var safeName = string.Concat(config.ShortId.Split(Path.GetInvalidFileNameChars()));
             if (string.IsNullOrWhiteSpace(safeName))
                 throw new ArgumentException("Configuration name cannot be empty or contain only invalid characters.");
 
@@ -72,7 +77,7 @@ public class ConfigRepositoryJson : IRepository<GameConfiguration>
         Directory.CreateDirectory(dir);
 
         // Sanitize name
-        var safeName = string.Concat(config.Name.Split(Path.GetInvalidFileNameChars()));
+        var safeName = string.Concat(config.ShortId.Split(Path.GetInvalidFileNameChars()));
         if (string.IsNullOrWhiteSpace(safeName))
             throw new ArgumentException("Configuration name cannot be empty or contain only invalid characters.");
 

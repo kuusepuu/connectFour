@@ -9,9 +9,6 @@ public class InPlayConf
 {
     [Key]
     public string Id { get; set; } = ""; // hash of snapshot JSON
-
-    public string Name { get; set; } = "";
-
     public int BoardWidth { get; set; }
     public int BoardHeight { get; set; }
     public int WinCondition { get; set; }
@@ -21,10 +18,6 @@ public class InPlayConf
     public EPlayerType P1Type { get; set; }
     public EPlayerType P2Type { get; set; }
     public ICollection<GameSession> GameSessions { get; set; } = new List<GameSession>();
-
-    //Optional link to master config
-    //public Guid? ConfigurationId { get; set; }
-    //public GameConfiguration? Configuration { get; set; }
 
     public static string ComputeHash(GameConfiguration conf)
     {
@@ -39,7 +32,6 @@ public class InPlayConf
         var snapshot = new InPlayConf
         {
             Id = ComputeHash(conf),
-            Name = conf.Name,
             BoardWidth = conf.BoardWidth,
             BoardHeight = conf.BoardHeight,
             WinCondition = conf.WinCondition,

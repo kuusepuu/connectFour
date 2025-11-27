@@ -5,9 +5,9 @@ namespace BLL;
 
 public class GameSession: BaseEntity
 {
-    public string Name { get; set; } = "New Game";
+    public string Name { get; set; }
     [NotMapped]
-    public GameConfiguration Config { get; set; } = new GameConfiguration();
+    public GameConfiguration Config { get; set; }
     
     [NotMapped]
     [JsonIgnore] 
@@ -49,12 +49,13 @@ public class GameSession: BaseEntity
     {
         Board = new ECellState[7, 6]; // default size
         Config = new GameConfiguration();
+        Name = Config.ToString();
     }
     
-    public GameSession(GameConfiguration? config = null, string name = "New Game")
+    public GameSession(GameConfiguration? config = null)
     {
         Config = config ?? new GameConfiguration();
-        Name = name;
+        Name = Config.ToString();
         Board = new ECellState[Config.BoardWidth, Config.BoardHeight];
     }
     

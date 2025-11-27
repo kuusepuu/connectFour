@@ -1,5 +1,6 @@
 namespace ConsoleApp;
 
+// Now unimportant might need later so wont be deleted
 public class ConsoleSelector
 {
     /// <summary>

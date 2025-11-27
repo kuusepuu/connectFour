@@ -14,18 +14,6 @@ namespace MenuSystem
             _config = config;
             _menu = new Menu("Configure Board", EMenuLevel.Deep);
 
-            // --- Change Config Name ---
-            _menu.AddMenuItem("", () =>
-            {
-                var newName = enterName();
-                if (!string.IsNullOrEmpty(newName))
-                    _config.Name = newName;
-
-                RefreshMenu();
-                OnValueChanged?.Invoke();
-                return "";
-            });
-
             // --- Board Width ---
             _menu.AddMenuItem("", () =>
             {
@@ -75,12 +63,11 @@ namespace MenuSystem
 
         public void RefreshMenu()
         {
-            _menu.UpdateMenuItem(0, $"Change Configuration Name (current: {_config.Name})");
-            _menu.UpdateMenuItem(1, $"Set Board Width (current: {_config.BoardWidth})");
-            _menu.UpdateMenuItem(2, $"Set Board Height (current: {_config.BoardHeight})");
+            _menu.UpdateMenuItem(0, $"Set Board Width (current: {_config.BoardWidth})");
+            _menu.UpdateMenuItem(1, $"Set Board Height (current: {_config.BoardHeight})");
             var maxWin = Math.Min(_config.BoardWidth, _config.BoardHeight);
-            _menu.UpdateMenuItem(3, $"Set Win Condition (current: {_config.WinCondition}, range: 3-{maxWin})");
-            _menu.UpdateMenuItem(4, $"Cylindrical Board: {(_config.IsCylindrical ? "ON" : "OFF")}");
+            _menu.UpdateMenuItem(2, $"Set Win Condition (current: {_config.WinCondition}, range: 3-{maxWin})");
+            _menu.UpdateMenuItem(3, $"Cylindrical Board: {(_config.IsCylindrical ? "ON" : "OFF")}");
         }
 
         private void AdjustWinCondition()

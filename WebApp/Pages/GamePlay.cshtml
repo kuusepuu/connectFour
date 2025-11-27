@@ -1,0 +1,46 @@
+@page
+@model WebApp.Pages.GamePlay
+@using BLL
+
+<h2>Game Board</h2>
+
+
+<table class="board">
+    @for (int y = 0; y < Model.GameBrain.GetBoard().GetLength(1); y++)
+    {
+        <tr>
+            @for (int x = 0; x < Model.GameBrain.GetBoard().GetLength(0); x++)
+            {
+                var cell = Model.GameBrain.GetBoard()[x, y];
+                <td class="cell @GetCssClass(cell)" onclick="drop(@x)">
+                    @GetSymbol(cell)
+                </td>
+            }
+        </tr>
+    }
+</table>
+
+<script>
+    function drop(column) {
+        window.location.href = "?id=@Model.GameId&move=" + column;
+    }
+</script>
+
+@functions {
+    string GetSymbol(ECellState value) => value switch {
+        ECellState.Empty => string.Empty,
+        ECellState.Player1 => "●",
+        ECellState.Player2 => "●",
+        ECellState.Player1Wins => "W",
+        ECellState.Player2Wins => "W",
+        _ => "?"
+    };
+
+    string GetCssClass(ECellState value) => value switch {
+        ECellState.Player1 => "p1",
+        ECellState.Player2 => "p2",
+        ECellState.Player1Wins => "win1",
+        ECellState.Player2Wins => "win2",
+        _ => ""
+    };
+}

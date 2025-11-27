@@ -128,7 +128,6 @@ public class SessionRepositoryEF : IRepository<GameSession>
         var ipc = session.InPlayConf!;
         session.Config = new GameConfiguration
         {
-            Name = ipc.Name,
             BoardWidth = ipc.BoardWidth,
             BoardHeight = ipc.BoardHeight,
             WinCondition = ipc.WinCondition,

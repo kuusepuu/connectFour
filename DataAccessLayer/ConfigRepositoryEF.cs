@@ -18,9 +18,8 @@ public class ConfigRepositoryEF: IRepository<GameConfiguration>
         {
             res.Add(
                 (
-                    //TODO: add more info to name either here or in save
                     dbConf.Id.ToString(),
-                    dbConf.Name
+                    dbConf.ToString()
                 )
             );
         }
@@ -35,9 +34,8 @@ public class ConfigRepositoryEF: IRepository<GameConfiguration>
         {
             res.Add(
                 (
-                    //TODO: add more info to name either here or in save
                     dbConf.Id.ToString(),
-                    dbConf.Name
+                    dbConf.ToString()
                 )
             );
         }
@@ -51,7 +49,6 @@ public class ConfigRepositoryEF: IRepository<GameConfiguration>
         if (existing != null)
         {
             // Copy properties except Id
-            existing.Name = data.Name;
             existing.BoardWidth = data.BoardWidth;
             existing.BoardHeight = data.BoardHeight;
             existing.WinCondition = data.WinCondition;
@@ -75,7 +72,6 @@ public class ConfigRepositoryEF: IRepository<GameConfiguration>
     {
         var newConfig = new GameConfiguration()
         {
-            Name = data.Name,
             BoardWidth = data.BoardWidth,
             BoardHeight = data.BoardHeight,
             WinCondition = data.WinCondition,

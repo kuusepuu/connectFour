@@ -1,4 +1,6 @@
-﻿namespace BLL
+﻿
+
+namespace BLL
 {
     public class GameBrain
     {
@@ -33,6 +35,7 @@
         public bool IsFinished() => Session.IsFinished;
 
         public int? GetWinner() => Session.Winner;
+        
 
         // --- GAME LOGIC METHODS ---
         public int GetNextEmptyRow(int column)

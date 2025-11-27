@@ -2,7 +2,7 @@ using BLL;
 using Microsoft.EntityFrameworkCore;
 
 namespace DataAccessLayer;
-
+// TODO: make stuff async
 public class SessionRepositoryEF : IRepository<GameSession>
 {
     private readonly AppDbContext _dbContext;
@@ -29,7 +29,26 @@ public class SessionRepositoryEF : IRepository<GameSession>
         return result;
 
     }
+    //TODO: make it a helper method that adds async to normal to list if possible
+    public async Task<List<(string id, string description)>> ListAsync()
+    {
+        var result = new List<(string id, string description)>();
+        foreach (var dbSession in await _dbContext.GameSessions.ToListAsync())
+        {
+            result.Add(
+                (
+                    //TODO: add more info to name either here or in save
+                    dbSession.Id.ToString(),
+                    dbSession.Name
+                )
+            );
+        }
+        
+        return result;
 
+    }
+
+    //TODO: move all saving into save new, let save act as only updater
     public string Save(GameSession data)
     {
         // --- Create or reuse snapshot ---
@@ -84,7 +103,6 @@ public class SessionRepositoryEF : IRepository<GameSession>
     {
         var newSession = new GameSession()
         {
-            Id = Guid.NewGuid(),
             Name = data.Name,
             SerializedBoard = data.SerializedBoard,
             CurrentPlayer = data.CurrentPlayer,

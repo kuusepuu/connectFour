@@ -6,6 +6,8 @@ namespace BLL;
 
 public class GameConfiguration : BaseEntity
 {
+    // TODO: remove base entity and add hash id 
+    
     [JsonIgnore] [NotMapped]
     public string? SourceFileName { get; set; } = null;
     public int BoardWidth { get; set; } = 7;

@@ -32,10 +32,6 @@ namespace DataAccessLayer.Migrations
                     b.Property<bool>("IsCylindrical")
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
                     b.Property<int>("P1Type")
                         .HasColumnType("INTEGER");
 
@@ -107,10 +103,6 @@ namespace DataAccessLayer.Migrations
 
                     b.Property<bool>("IsCylindrical")
                         .HasColumnType("INTEGER");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
 
                     b.Property<int>("P1Type")
                         .HasColumnType("INTEGER");

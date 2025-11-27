@@ -6,11 +6,11 @@ namespace WebApp.Pages;
 // TODO: works if new game if not then gg wp
 public class GamePlay : PageModel
 {
-    private readonly IRepository<GameConfiguration> _configRepo;
+    private readonly IRepository<GameSession> _sessionRepo;
 
-    public GamePlay(IRepository<GameConfiguration> configRepo)
+    public GamePlay(IRepository<GameSession> sessionRepo)
     {
-        _configRepo = configRepo;
+        _sessionRepo = sessionRepo;
     }
 
     public string GameId { get; set; } = default!;
@@ -20,15 +20,15 @@ public class GamePlay : PageModel
     {
         GameId = id;
         
-        var conf = _configRepo.Load(id);
-        var session = new GameSession(conf);
+        var session = _sessionRepo.Load(id);
         GameBrain = new GameBrain(session);
         // restore state
         if (move.HasValue)
         {
             int targetRow = GameBrain.GetNextEmptyRow(move.Value);
             GameBrain.CommitMove(move.Value, targetRow);
-            // save state
+            
+            _sessionRepo.Save(session);
         }
     }
 }

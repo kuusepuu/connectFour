@@ -9,10 +9,13 @@ namespace WebApp.Pages;
 public class NewGame : PageModel
 {
     private readonly IRepository<GameConfiguration> _configRepo;
+    private readonly IRepository<GameSession> _sessionRepo;
     
-    public NewGame(IRepository<GameConfiguration> configRepo)
+    public NewGame(IRepository<GameConfiguration> configRepo, 
+        IRepository<GameSession> sessionRepo)
     {
         _configRepo = configRepo;
+        _sessionRepo = sessionRepo;
     }
 
     public SelectList ConfigurationSelectList { get; set; } = default!;
@@ -50,10 +53,12 @@ public class NewGame : PageModel
             return Page();
         }
         
-        // TODO: save game
+        var conf = _configRepo.Load(ConfigId);
+        var session = new GameSession(conf);
+        _sessionRepo.Save(session);
         
         // redirect to gameplay
-        return RedirectToPage("./GamePlay", new { id = ConfigId});
+        return RedirectToPage("./GamePlay", new { id = session.Id });
     }
     
 }

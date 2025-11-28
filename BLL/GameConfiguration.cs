@@ -4,9 +4,11 @@ using System.Text.Json.Serialization;
 
 namespace BLL;
 
-public class GameConfiguration : BaseEntity
+public class GameConfiguration: BaseEntity
 {
-    // TODO: remove base entity and add hash id 
+    // TODO: think more about this
+    [NotMapped] [JsonIgnore]
+    public string HashId => Hashing.ComputeHash(this);
     
     [JsonIgnore] [NotMapped]
     public string? SourceFileName { get; set; } = null;
@@ -26,8 +28,9 @@ public class GameConfiguration : BaseEntity
 
     public GameConfiguration() { }
 
-    public GameConfiguration(string name, int width, int height, int winCondition, bool isCylindrical = false)
+    public GameConfiguration(int width, int height, int winCondition, bool isCylindrical = false)
     {
+        
         BoardWidth = width;
         BoardHeight = height;
         WinCondition = winCondition;

@@ -19,7 +19,6 @@ public class SessionRepositoryEF : IRepository<GameSession>
         {
             result.Add(
                 (
-                    //TODO: add more info to name either here or in save
                     dbSession.Id.ToString(),
                     dbSession.Name
                 )
@@ -37,7 +36,7 @@ public class SessionRepositoryEF : IRepository<GameSession>
         {
             result.Add(
                 (
-                    //TODO: add more info to name either here or in save
+
                     dbSession.Id.ToString(),
                     dbSession.Name
                 )
@@ -47,12 +46,11 @@ public class SessionRepositoryEF : IRepository<GameSession>
         return result;
 
     }
-
-    //TODO: move all saving into save new, let save act as only updater
+    
     public string Save(GameSession data)
     {
         // --- Create or reuse snapshot ---
-        var inPlayConfId = InPlayConf.ComputeHash(data.Config);
+        var inPlayConfId = Hashing.ComputeHash(data.Config);
         var inPlayConf = _dbContext.InPlayConfs.Find(inPlayConfId);
         if (inPlayConf == null)
         {

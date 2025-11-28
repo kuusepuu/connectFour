@@ -19,19 +19,11 @@ public class InPlayConf
     public EPlayerType P2Type { get; set; }
     public ICollection<GameSession> GameSessions { get; set; } = new List<GameSession>();
 
-    public static string ComputeHash(GameConfiguration conf)
-    {
-        var json = System.Text.Json.JsonSerializer.Serialize(conf);
-        using var sha = SHA256.Create();
-        var bytes = sha.ComputeHash(Encoding.UTF8.GetBytes(json));
-        return Convert.ToHexString(bytes);
-    }
-
     public static InPlayConf FromConfig(GameConfiguration conf)
     {
         var snapshot = new InPlayConf
         {
-            Id = ComputeHash(conf),
+            Id = conf.HashId,
             BoardWidth = conf.BoardWidth,
             BoardHeight = conf.BoardHeight,
             WinCondition = conf.WinCondition,

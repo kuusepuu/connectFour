@@ -13,12 +13,12 @@ IRepository<GameConfiguration> configRepo;
 IRepository<GameSession> sessionRepo;
 
 
-configRepo = new ConfigRepositoryJson();
-sessionRepo = new SessionRepositoryJson();
+//configRepo = new ConfigRepositoryJson();
+//sessionRepo = new SessionRepositoryJson();
 
-//using var dbContext = GetDbContext();
-//configRepo = new ConfigRepositoryEF(dbContext);
-//sessionRepo = new SessionRepositoryEF(dbContext);
+using var dbContext = GetDbContext(); 
+configRepo = new ConfigRepositoryEF(dbContext);
+sessionRepo = new SessionRepositoryEF(dbContext);
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 
 // ---------------------------

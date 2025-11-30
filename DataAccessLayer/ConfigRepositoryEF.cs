@@ -43,16 +43,28 @@ public class ConfigRepositoryEF: IRepository<GameConfiguration>
         return res;
     }
 
-    public string Save(GameConfiguration data)
+    private bool HandleDuplicateHashCheck(GameConfiguration data, bool isNewEntity)
     {
         data.RecomputeHash();
-        // Check for duplicate configuration by hash
         var existingByHash = _dbContext.GameConfigurations.AsNoTracking().FirstOrDefault(c => c.HashId == data.HashId);
-        if (existingByHash != null && existingByHash.Id != data.Id)
+        if (existingByHash != null)
         {
-            // Detach input from EF tracking to allow safe PK (Id) change via CopyFrom
-            _dbContext.Entry(data).State = EntityState.Detached;
-            data.CopyFrom(existingByHash);
+            // For SaveNew, always copy from existing
+            // For Save, only copy if it's a different entity
+            if (isNewEntity || existingByHash.Id != data.Id)
+            {
+                _dbContext.Entry(data).State = EntityState.Detached;
+                data.CopyFrom(existingByHash);
+                return true; // Duplicate found and handled
+            }
+        }
+        return false; // No duplicate or not applicable
+    }
+
+    public string Save(GameConfiguration data)
+    {
+        if (HandleDuplicateHashCheck(data, false))
+        {
             return data.Id.ToString();
         }
         
@@ -87,14 +99,8 @@ public class ConfigRepositoryEF: IRepository<GameConfiguration>
     
     public string SaveNew(GameConfiguration data)
     {
-        data.RecomputeHash();
-        // Check for duplicate configuration by hash
-        var existingByHash = _dbContext.GameConfigurations.AsNoTracking().FirstOrDefault(c => c.HashId == data.HashId);
-        if (existingByHash != null)
+        if (HandleDuplicateHashCheck(data, true))
         {
-            // Detach input from EF tracking to allow safe PK (Id) change via CopyFrom
-            _dbContext.Entry(data).State = EntityState.Detached;
-            data.CopyFrom(existingByHash);
             return data.Id.ToString();
         }
         

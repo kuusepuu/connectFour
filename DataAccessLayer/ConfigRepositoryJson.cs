@@ -11,6 +11,7 @@ public class ConfigRepositoryJson : IRepository<GameConfiguration>
         PropertyNameCaseInsensitive = true
     };
 
+    //TODO: make listed names better either through tostring or something better
     public List<(string id, string description)> List()
     {
         var dir = FilesystemHelpers.GetConfigDirectory();
@@ -19,7 +20,6 @@ public class ConfigRepositoryJson : IRepository<GameConfiguration>
             .EnumerateFiles(dir, "*.json")
             .Select(f =>
             {
-
                 var nameWithoutExt = Path.GetFileNameWithoutExtension(f);
                 return (id: nameWithoutExt, description: nameWithoutExt);
             })
@@ -28,30 +28,30 @@ public class ConfigRepositoryJson : IRepository<GameConfiguration>
     
     public async Task<List<(string id, string description)>> ListAsync()
     {
-        return List();
+        return await Task.Run(() => List());
     }
 
-    //TODO: reduce code duplication in save and save new (refactor)
     public string Save(GameConfiguration config)
     {
+        return SaveInternal(config, false);
+    }
+
+    public string SaveNew(GameConfiguration config)
+    {
+        return SaveInternal(config, true);
+    }
+
+    private string SaveInternal(GameConfiguration config, bool forceNewFile)
+    {
         config.RecomputeHash();
+        
         // Check for duplicate configuration by hash
-        var existingConfigs = List();
-        foreach (var existingConfig in existingConfigs)
+        var existingConfigId = FindExistingConfigByHash(config.HashId);
+        if (!string.IsNullOrEmpty(existingConfigId))
         {
-            try
-            {
-                var existingConf = Load(existingConfig.id);
-                if (existingConf.HashId == config.HashId)
-                {
-                    config.CopyFrom(existingConf);
-                    return existingConfig.id;
-                }
-            }
-            catch
-            {
-                continue;
-            }
+            var existingConf = Load(existingConfigId);
+            config.CopyFrom(existingConf);
+            return existingConfigId;
         }
         
         var dir = FilesystemHelpers.GetConfigDirectory();
@@ -59,85 +59,82 @@ public class ConfigRepositoryJson : IRepository<GameConfiguration>
 
         string fileName;
 
-        //If already loaded from file, update it instead of creating new
-        if (!string.IsNullOrEmpty(config.SourceFileName))
+        // Determine filename based on whether we're forcing a new file or updating existing
+        if (!forceNewFile && !string.IsNullOrEmpty(config.SourceFileName))
         {
-            // Same name → update existing file
-            fileName = config.SourceFileName.EndsWith(".json")
-                ? config.SourceFileName
-                : config.SourceFileName + ".json";
+            // Update existing file
+            fileName = EnsureJsonExtension(config.SourceFileName);
         }
         else
         {
-            //New configuration — sanitize name and generate filename
-            var safeName = string.Concat(config.ShortId.Split(Path.GetInvalidFileNameChars()));
-            if (string.IsNullOrWhiteSpace(safeName))
-                throw new ArgumentException("Configuration name cannot be empty or contain only invalid characters.");
-
-            fileName = $"{safeName} - {config.BoardWidth}x{config.BoardHeight} - win{config.WinCondition} - {DateTime.Now:yyyyMMdd_HHmmss}.json";
+            // Create new file - maintain descriptive format for backward compatibility
+            fileName = GenerateDescriptiveFileName(config);
         }
 
         var fullPath = Path.Combine(dir, fileName);
-
-        //Safe write with temp file
         var jsonStr = JsonSerializer.Serialize(config, _jsonOptions);
-        var tempPath = fullPath + ".tmp";
-
-        File.WriteAllText(tempPath, jsonStr);
-        File.Move(tempPath, fullPath, overwrite: true);
-
-        //Update SourceFileName so future saves know this is the same file
+        
+        WriteFileSafely(fullPath, jsonStr);
+        
+        // Update SourceFileName so future saves know this is the same file
         config.SourceFileName = fileName;
 
         return Path.GetFileNameWithoutExtension(fileName);
     }
 
-    public string SaveNew(GameConfiguration config)
+    private string? FindExistingConfigByHash(string hashId)
     {
-        config.RecomputeHash();
-        // Check for duplicate configuration by hash
-        var existingConfigs = List();
-        foreach (var existingConfig in existingConfigs)
+        var configs = List();
+        foreach (var config in configs)
         {
+            //I am not totally sure about this try catch block
             try
             {
-                var existingConf = Load(existingConfig.id);
-                if (existingConf.HashId == config.HashId)
+                var existingConf = Load(config.id);
+                if (existingConf.HashId == hashId)
                 {
-                    config.CopyFrom(existingConf);
-                    return existingConfig.id;
+                    return config.id;
                 }
             }
-            catch
+            catch (FileNotFoundException)
             {
+                // Config file was deleted between List() and Load() - continue searching
+                continue;
+            }
+            catch (InvalidDataException)
+            {
+                // Config file is corrupted - continue searching other configs
                 continue;
             }
         }
-        
-        var dir = FilesystemHelpers.GetConfigDirectory();
-        Directory.CreateDirectory(dir);
+        return null;
+    }
 
-        // Sanitize name
-        var safeName = string.Concat(config.ShortId.Split(Path.GetInvalidFileNameChars()));
-        if (string.IsNullOrWhiteSpace(safeName))
-            throw new ArgumentException("Configuration name cannot be empty or contain only invalid characters.");
+    private string EnsureJsonExtension(string fileName)
+    {
+        return fileName.EndsWith(".json") ? fileName : fileName + ".json";
+    }
 
-        // Generate new filename with timestamp to avoid collision
-        var fileName =
-            $"{safeName} - {config.BoardWidth}x{config.BoardHeight} - win{config.WinCondition} - {DateTime.Now:yyyyMMdd_HHmmss}.json";
+    private string GenerateDescriptiveFileName(GameConfiguration config)
+    {
+        var safeShortId = SanitizeFileName(config.ShortId);
+        if (string.IsNullOrWhiteSpace(safeShortId))
+            throw new ArgumentException("Configuration ShortId cannot be empty or contain only invalid characters.");
 
-        var fullPath = Path.Combine(dir, fileName);
+        // Maintain descriptive format for backward compatibility
+        return $"{safeShortId} - {DateTime.Now:yyyyMMdd_HHmmss}.json";
+    }
 
-        // Serialize
-        var jsonStr = JsonSerializer.Serialize(config, _jsonOptions);
+    private string SanitizeFileName(string fileName)
+    {
+        return string.Concat(fileName.Split(Path.GetInvalidFileNameChars()));
+    }
+
+    private void WriteFileSafely(string fullPath, string content)
+    {
         var tempPath = fullPath + ".tmp";
-        File.WriteAllText(tempPath, jsonStr);
+        File.WriteAllText(tempPath, content);
         File.Move(tempPath, fullPath, overwrite: true);
-
-        // Update SourceFileName so future Save calls know this is a file
-        config.SourceFileName = fileName;
-
-        return Path.GetFileNameWithoutExtension(fileName);
     }
 
     public GameConfiguration Load(string id)
@@ -152,15 +149,8 @@ public class ConfigRepositoryJson : IRepository<GameConfiguration>
         if (config == null)
             throw new InvalidDataException($"Failed to deserialize configuration file: {id}");
 
-        //Track the source file for update support
+        // Track the source file for update support
         config.SourceFileName = Path.GetFileName(fullPath);
-        
-        //TODO: temporary, remove after all old json files have been deleted
-        // Ensure hash is computed for loaded configs
-        if (string.IsNullOrEmpty(config.HashId))
-        {
-            config.RecomputeHash();
-        }
 
         return config;
     }

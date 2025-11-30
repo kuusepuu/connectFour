@@ -14,7 +14,7 @@ public class SessionRepositoryJson : IRepository<GameSession>
     };
 
     private string GetDirectory() => FilesystemHelpers.GetGameDirectory();
-
+    
     public List<(string id, string description)> List()
     {
         var dir = GetDirectory();

@@ -5,6 +5,8 @@ namespace DataAccessLayer;
 /// </summary>
 /// <typeparam name="TData">either Game or Configuration</typeparam>
 
+// dotnet ef migrations add InitialCreate --project DataAccessLayer --startup-project ConsoleApp 
+// dotnet ef database update --project DataAccessLayer --startup-project ConsoleApp 
 public interface IRepository<TData>
 {
     List<(string id, string description)> List();

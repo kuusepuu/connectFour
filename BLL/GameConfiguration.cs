@@ -6,9 +6,7 @@ namespace BLL;
 
 public class GameConfiguration: BaseEntity
 {
-    // TODO: think more about this
-    [NotMapped] [JsonIgnore]
-    public string HashId => Hashing.ComputeHash(this);
+    public string HashId { get; private set; } = string.Empty;
     
     [JsonIgnore] [NotMapped]
     public string? SourceFileName { get; set; } = null;
@@ -41,7 +39,12 @@ public class GameConfiguration: BaseEntity
     {
         return  (IsCylindrical ? "(Cylindrical) " : "Classic ") + $"{BoardWidth}x{BoardHeight}, Win {WinCondition}, ({Player1Color}) {P1Type} vs ({Player2Color}) {P2Type}";
     }
-    
+
+    public void RecomputeHash()
+    {
+        HashId = Hashing.ComputeHash(this);
+    }
+
     public void CopyFrom(GameConfiguration src)
     {
         if (src == null) return;

@@ -31,8 +31,29 @@ public class ConfigRepositoryJson : IRepository<GameConfiguration>
         return List();
     }
 
+    //TODO: reduce code duplication in save and save new (refactor)
     public string Save(GameConfiguration config)
     {
+        config.RecomputeHash();
+        // Check for duplicate configuration by hash
+        var existingConfigs = List();
+        foreach (var existingConfig in existingConfigs)
+        {
+            try
+            {
+                var existingConf = Load(existingConfig.id);
+                if (existingConf.HashId == config.HashId)
+                {
+                    config.CopyFrom(existingConf);
+                    return existingConfig.id;
+                }
+            }
+            catch
+            {
+                continue;
+            }
+        }
+        
         var dir = FilesystemHelpers.GetConfigDirectory();
         Directory.CreateDirectory(dir);
 
@@ -73,6 +94,26 @@ public class ConfigRepositoryJson : IRepository<GameConfiguration>
 
     public string SaveNew(GameConfiguration config)
     {
+        config.RecomputeHash();
+        // Check for duplicate configuration by hash
+        var existingConfigs = List();
+        foreach (var existingConfig in existingConfigs)
+        {
+            try
+            {
+                var existingConf = Load(existingConfig.id);
+                if (existingConf.HashId == config.HashId)
+                {
+                    config.CopyFrom(existingConf);
+                    return existingConfig.id;
+                }
+            }
+            catch
+            {
+                continue;
+            }
+        }
+        
         var dir = FilesystemHelpers.GetConfigDirectory();
         Directory.CreateDirectory(dir);
 
@@ -113,6 +154,13 @@ public class ConfigRepositoryJson : IRepository<GameConfiguration>
 
         //Track the source file for update support
         config.SourceFileName = Path.GetFileName(fullPath);
+        
+        //TODO: temporary, remove after all old json files have been deleted
+        // Ensure hash is computed for loaded configs
+        if (string.IsNullOrEmpty(config.HashId))
+        {
+            config.RecomputeHash();
+        }
 
         return config;
     }

@@ -29,6 +29,10 @@ namespace DataAccessLayer.Migrations
                     b.Property<int>("BoardWidth")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("HashId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("IsCylindrical")
                         .HasColumnType("INTEGER");
 

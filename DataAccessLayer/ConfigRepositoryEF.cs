@@ -45,10 +45,21 @@ public class ConfigRepositoryEF: IRepository<GameConfiguration>
 
     public string Save(GameConfiguration data)
     {
+        data.RecomputeHash();
+        // Check for duplicate configuration by hash
+        var existingByHash = _dbContext.GameConfigurations.AsNoTracking().FirstOrDefault(c => c.HashId == data.HashId);
+        if (existingByHash != null && existingByHash.Id != data.Id)
+        {
+            // Detach input from EF tracking to allow safe PK (Id) change via CopyFrom
+            _dbContext.Entry(data).State = EntityState.Detached;
+            data.CopyFrom(existingByHash);
+            return data.Id.ToString();
+        }
+        
         var existing = _dbContext.GameConfigurations.FirstOrDefault(c => c.Id == data.Id);
         if (existing != null)
         {
-            // Copy properties except Id
+            // Copy properties except Id and HashId
             existing.BoardWidth = data.BoardWidth;
             existing.BoardHeight = data.BoardHeight;
             existing.WinCondition = data.WinCondition;
@@ -57,10 +68,16 @@ public class ConfigRepositoryEF: IRepository<GameConfiguration>
             existing.Player2Color = data.Player2Color;
             existing.P1Type = data.P1Type;
             existing.P2Type = data.P2Type;
+            // Update hash if any properties changed
+            existing.RecomputeHash();
         }
         else
         {
-            // New entity
+            // New entity - ensure hash is computed
+            if (string.IsNullOrEmpty(data.HashId))
+            {
+                data.RecomputeHash();
+            }
             _dbContext.GameConfigurations.Add(data);
         }
 
@@ -70,6 +87,17 @@ public class ConfigRepositoryEF: IRepository<GameConfiguration>
     
     public string SaveNew(GameConfiguration data)
     {
+        data.RecomputeHash();
+        // Check for duplicate configuration by hash
+        var existingByHash = _dbContext.GameConfigurations.AsNoTracking().FirstOrDefault(c => c.HashId == data.HashId);
+        if (existingByHash != null)
+        {
+            // Detach input from EF tracking to allow safe PK (Id) change via CopyFrom
+            _dbContext.Entry(data).State = EntityState.Detached;
+            data.CopyFrom(existingByHash);
+            return data.Id.ToString();
+        }
+        
         var newConfig = new GameConfiguration()
         {
             BoardWidth = data.BoardWidth,
@@ -82,6 +110,8 @@ public class ConfigRepositoryEF: IRepository<GameConfiguration>
             P2Type = data.P2Type
         };
 
+        // Ensure hash is computed for new config
+        newConfig.RecomputeHash();
         _dbContext.GameConfigurations.Add(newConfig);
         _dbContext.SaveChanges();
 

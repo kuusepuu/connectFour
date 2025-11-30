@@ -24,15 +24,18 @@ public class GameConfiguration: BaseEntity
     [NotMapped] [JsonIgnore]
     public string ShortId => $"{(IsCylindrical ? "Cyl" : "Classic")}-{BoardWidth}x{BoardHeight}-win{WinCondition}";
 
-    public GameConfiguration() { }
+    public GameConfiguration()
+    {
+        
+    }
 
     public GameConfiguration(int width, int height, int winCondition, bool isCylindrical = false)
     {
-        
         BoardWidth = width;
         BoardHeight = height;
         WinCondition = winCondition;
         IsCylindrical = isCylindrical;
+        
     }
 
     public override string ToString()
@@ -42,13 +45,18 @@ public class GameConfiguration: BaseEntity
 
     public void RecomputeHash()
     {
-        HashId = Hashing.ComputeHash(this);
+        HashId = Hashing.CustomComputeHash(this);
+    }
+
+    public void ClearHash()
+    {
+        HashId = string.Empty;
     }
 
     public void CopyFrom(GameConfiguration src)
     {
         if (src == null) return;
-
+    
         foreach (var prop in typeof(GameConfiguration).GetProperties())
         {
             if (prop.CanRead && prop.CanWrite)

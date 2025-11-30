@@ -50,7 +50,7 @@ public class SessionRepositoryEF : IRepository<GameSession>
     public string Save(GameSession data)
     {
         // --- Create or reuse snapshot ---
-        var inPlayConfId = Hashing.ComputeHash(data.Config);
+        var inPlayConfId = Hashing.CustomComputeHash(data.Config);
         var inPlayConf = _dbContext.InPlayConfs.Find(inPlayConfId);
         if (inPlayConf == null)
         {

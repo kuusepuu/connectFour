@@ -6,9 +6,8 @@ namespace BLL;
 
 public class GameConfiguration: BaseEntity
 {
-    // made set public for json deserilization, think should it be public or make it private again
-    //and just add recompute hash into load or something
-    public string HashId { get; set; } = string.Empty;
+    [JsonInclude]
+    public string HashId { get; private set; } = string.Empty;
     
     [JsonIgnore] [NotMapped]
     public string? SourceFileName { get; set; } = null;

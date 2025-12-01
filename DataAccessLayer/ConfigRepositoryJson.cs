@@ -3,6 +3,8 @@ namespace DataAccessLayer;
 using BLL;
 using System.Text.Json;
 
+// Apparently Task.Run is a way to get around async, but its not reccommended, because 
+// its not optimal and other better reasons
 public class ConfigRepositoryJson : IRepository<GameConfiguration>
 {
     private readonly JsonSerializerOptions _jsonOptions = new()
@@ -26,9 +28,11 @@ public class ConfigRepositoryJson : IRepository<GameConfiguration>
             .ToList();
     }
     
-    public async Task<List<(string id, string description)>> ListAsync()
+    // no reasonable or real way to make it async
+    // like db so this is to make it compatible with interface
+    public Task<List<(string id, string description)>> ListAsync()
     {
-        return await Task.Run(() => List());
+        return Task.FromResult(List());
     }
 
     public string Save(GameConfiguration config)
@@ -160,5 +164,12 @@ public class ConfigRepositoryJson : IRepository<GameConfiguration>
         var fullPath = Path.Combine(FilesystemHelpers.GetConfigDirectory(), id + ".json");
         if (File.Exists(fullPath))
             File.Delete(fullPath);
+    }
+
+    public Task DeleteAsync(string id)
+    {
+        Delete(id);
+
+        return Task.CompletedTask;
     }
 }

@@ -28,23 +28,12 @@ public class SessionRepositoryEF : IRepository<GameSession>
         return result;
 
     }
-    //TODO: make it a helper method that adds async to normal to list if possible
+    //TODO: make it a helper method that adds async to normal to list if possible?
     public async Task<List<(string id, string description)>> ListAsync()
     {
-        var result = new List<(string id, string description)>();
-        foreach (var dbSession in await _dbContext.GameSessions.ToListAsync())
-        {
-            result.Add(
-                (
-
-                    dbSession.Id.ToString(),
-                    dbSession.Name
-                )
-            );
-        }
-        
-        return result;
-
+        return (await _dbContext.GameSessions.ToListAsync())
+            .Select(dbsession => (dbsession.Id.ToString(), dbsession.Name))
+            .ToList();
     }
     
     public string Save(GameSession data)
@@ -146,7 +135,6 @@ public class SessionRepositoryEF : IRepository<GameSession>
     {
         var guid = Guid.Parse(id);
         var session = _dbContext.GameSessions
-            .Include(gs => gs.InPlayConf)
             .FirstOrDefault(gs => gs.Id == guid);
 
         if (session == null) return;
@@ -156,16 +144,34 @@ public class SessionRepositoryEF : IRepository<GameSession>
         CleanupOrphanInPlayConfs();
     }
 
+    public async Task DeleteAsync(string id)
+    {
+        var guid = Guid.Parse(id);
+        var session = await _dbContext.GameSessions
+            .FirstOrDefaultAsync(gs => gs.Id == guid);
+        
+        if (session == null) return;
+        _dbContext.GameSessions.Remove(session);
+        await _dbContext.SaveChangesAsync();
+        await CleanupOrphanInPlayConfsAsync();
+    }
+
     private void CleanupOrphanInPlayConfs()
     {
         var orphans = _dbContext.InPlayConfs
             .Where(ipc => !_dbContext.GameSessions.Any(gs => gs.InPlayConfId == ipc.Id))
             .ToList();
 
-        if (orphans.Count > 0)
-        {
-            _dbContext.InPlayConfs.RemoveRange(orphans);
-            _dbContext.SaveChanges();
-        }
+        if (orphans.Count <= 0) return; //might be unneccessary
+        _dbContext.InPlayConfs.RemoveRange(orphans);
+        _dbContext.SaveChanges();
+    }
+
+    //This approach should be faster look into it more and then change others as well, 
+    private async Task CleanupOrphanInPlayConfsAsync()
+    {
+        await _dbContext.InPlayConfs
+            .Where(ipc => !_dbContext.GameSessions.Any(gs => gs.InPlayConfId == ipc.Id))
+            .ExecuteDeleteAsync();
     }
 }

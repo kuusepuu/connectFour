@@ -18,4 +18,5 @@ public interface IRepository<TData>
     string SaveNew(TData data);
     TData Load(string id);
     void Delete(string id);
+    Task DeleteAsync(string id);
 }

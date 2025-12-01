@@ -29,18 +29,9 @@ public class ConfigRepositoryEF: IRepository<GameConfiguration>
     
     public async Task<List<(string id, string description)>> ListAsync()
     {
-        var res = new List<(string id, string description)>();
-        foreach (var dbConf in await _dbContext.GameConfigurations.ToListAsync())
-        {
-            res.Add(
-                (
-                    dbConf.Id.ToString(),
-                    dbConf.ToString()
-                )
-            );
-        }
-
-        return res;
+        return (await _dbContext.GameConfigurations.ToListAsync())
+            .Select(dbConf => (dbConf.Id.ToString(), dbConf.ToString()))
+            .ToList();
     }
 
     private bool HandleDuplicateHashCheck(GameConfiguration data, bool isNewEntity)
@@ -139,11 +130,19 @@ public class ConfigRepositoryEF: IRepository<GameConfiguration>
     {
         var guid = Guid.Parse(id);
         var config = _dbContext.GameConfigurations.Find(guid);
-        if (config != null)
-        {
-            _dbContext.GameConfigurations.Remove(config);
-            _dbContext.SaveChanges();
-        }
+        if (config == null) return;
+        _dbContext.GameConfigurations.Remove(config);
+        _dbContext.SaveChanges();
+    }
+
+    //maybe switch out for Tryparse, ill leave parse for now
+    public async Task DeleteAsync(string id)
+    {
+        var guid = Guid.Parse(id);
+        var config = await _dbContext.GameConfigurations.FindAsync(guid);
+        if (config == null) return;
+        _dbContext.GameConfigurations.Remove(config);
+        await _dbContext.SaveChangesAsync();
     }
 
 }

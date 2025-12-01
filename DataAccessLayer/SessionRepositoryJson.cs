@@ -29,9 +29,9 @@ public class SessionRepositoryJson : IRepository<GameSession>
             .ToList();
     }
     
-    public async Task<List<(string id, string description)>> ListAsync()
+    public Task<List<(string id, string description)>> ListAsync()
     {
-        return List();
+        return Task.FromResult(List());
     }
 
     public string Save(GameSession session)
@@ -120,5 +120,11 @@ public class SessionRepositoryJson : IRepository<GameSession>
         var fullPath = Path.Combine(dir, id + ".json");
         if (File.Exists(fullPath))
             File.Delete(fullPath);
+    }
+
+    public Task DeleteAsync(string id)
+    {
+        Delete(id);
+        return Task.CompletedTask;
     }
 }

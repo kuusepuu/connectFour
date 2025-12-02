@@ -126,6 +126,18 @@ public class ConfigRepositoryEF: IRepository<GameConfiguration>
         return config;
     }
 
+    public async Task<GameConfiguration> LoadAsync(string id)
+    {
+        var guid = Guid.Parse(id);
+        var config = await _dbContext.GameConfigurations
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == guid);
+
+        if (config == null)
+            throw new KeyNotFoundException($"GameConfiguration with Id {id} not found.");
+
+        return config;
+    }
     public void Delete(string id)
     {
         var guid = Guid.Parse(id);

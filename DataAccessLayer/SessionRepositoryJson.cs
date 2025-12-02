@@ -107,12 +107,39 @@ public class SessionRepositoryJson : IRepository<GameSession>
         var jsonText = File.ReadAllText(fullPath);
         var session = JsonSerializer.Deserialize<GameSession>(jsonText, _jsonOptions)
                       ?? throw new InvalidDataException($"Failed to deserialize '{id}'.");
-        session.RestoreBoardFromFlat(session.SerializedBoard, session.Config.BoardWidth, session.Config.BoardHeight);
+        session.RestoreBoardFromFlat(session.SerializedBoard, 
+            session.Config.BoardWidth, 
+            session.Config.BoardHeight);
 
-        // Track where it came from (for Save updates)
+        // Track where it came from 
         session.SourceFileName = id;
         return session;
     }
+
+    public async Task<GameSession> LoadAsync(string id)
+    {
+        var dir = GetDirectory();
+        var fullPath = Path.Combine(dir, id + ".json");
+
+        if (!File.Exists(fullPath))
+            throw new FileNotFoundException($"Save '{id}' not found.", fullPath);
+
+        var jsonText = await File.ReadAllTextAsync(fullPath).ConfigureAwait(false);
+
+        var session = JsonSerializer.Deserialize<GameSession>(jsonText, _jsonOptions)
+                      ?? throw new InvalidDataException($"Failed to deserialize '{id}'.");
+
+        // Restore state
+        session.RestoreBoardFromFlat(session.SerializedBoard,
+            session.Config.BoardWidth,
+            session.Config.BoardHeight);
+
+        // Track where it came from
+        session.SourceFileName = id;
+
+        return session;
+    }
+
 
     public void Delete(string id)
     {

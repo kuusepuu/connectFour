@@ -130,6 +130,34 @@ public class SessionRepositoryEF : IRepository<GameSession>
 
         return session;
     }
+    public async Task<GameSession> LoadAsync(string id)
+    {
+        var guid = Guid.Parse(id);
+
+        var session = await _dbContext.GameSessions
+            .Include(gs => gs.InPlayConf)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(gs => gs.Id == guid)
+            ?? throw new KeyNotFoundException($"GameSession {id} not found.");
+
+        var ipc = session.InPlayConf!;
+        session.Config = new GameConfiguration
+        {
+            BoardWidth = ipc.BoardWidth,
+            BoardHeight = ipc.BoardHeight,
+            WinCondition = ipc.WinCondition,
+            IsCylindrical = ipc.IsCylindrical,
+            Player1Color = ipc.Player1Color,
+            Player2Color = ipc.Player2Color,
+            P1Type = ipc.P1Type,
+            P2Type = ipc.P2Type
+        };
+
+        // ---  Explicit reconstruction of the board ---
+        session.RestoreBoardFromFlat(session.SerializedBoard, ipc.BoardWidth, ipc.BoardHeight);
+
+        return session;
+    }
 
     public void Delete(string id)
     {

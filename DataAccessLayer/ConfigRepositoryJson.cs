@@ -159,6 +159,25 @@ public class ConfigRepositoryJson : IRepository<GameConfiguration>
         return config;
     }
 
+    public async Task<GameConfiguration> LoadAsync(string id)
+    {
+        var fullPath = Path.Combine(FilesystemHelpers.GetConfigDirectory(), id + ".json");
+        if (!File.Exists(fullPath))
+            throw new FileNotFoundException("Configuration not found.", fullPath);
+
+        var jsonText = await File.ReadAllTextAsync(fullPath);
+
+        var config = JsonSerializer.Deserialize<GameConfiguration>(jsonText, _jsonOptions);
+
+        if (config == null)
+            throw new InvalidDataException($"Failed to deserialize configuration file: {id}");
+
+        config.SourceFileName = Path.GetFileName(fullPath);
+
+        return config;
+    }
+
+
     public void Delete(string id)
     {
         var fullPath = Path.Combine(FilesystemHelpers.GetConfigDirectory(), id + ".json");

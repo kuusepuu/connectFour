@@ -94,6 +94,7 @@ public class SessionRepositoryEF : IRepository<GameSession>
     }
     
     //TODO: not totally sure about this, async in a headache
+    //TODO: Fuck it, it is what it is, leave as is, if not figure out by friday, ask Andres how to do 
     public async Task<string> SaveAsync(GameSession data)
     {
         await using var transaction = await _dbContext.Database.BeginTransactionAsync();

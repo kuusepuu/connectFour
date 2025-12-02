@@ -52,6 +52,24 @@ public class ConfigRepositoryEF: IRepository<GameConfiguration>
         return false; // No duplicate or not applicable
     }
 
+    private async Task<bool> HandleDuplicateHashCheckAsync(GameConfiguration data, bool isNewEntity)
+    {
+        data.RecomputeHash();
+        var existingByHash = await _dbContext.GameConfigurations
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.HashId == data.HashId);
+        if (existingByHash != null)
+        {
+            if (isNewEntity || existingByHash.Id != data.Id)
+            {
+                _dbContext.Entry(data).State = EntityState.Detached;
+                data.CopyFrom(existingByHash);
+                return true;
+            }
+        }
+        return false;
+    }
+
     public string Save(GameConfiguration data)
     {
         if (HandleDuplicateHashCheck(data, false))
@@ -87,7 +105,40 @@ public class ConfigRepositoryEF: IRepository<GameConfiguration>
         _dbContext.SaveChanges();
         return data.Id.ToString();
     }
-    
+
+    public async Task<string> SaveAsync(GameConfiguration data)
+    {
+        if (await HandleDuplicateHashCheckAsync(data, false))
+        {
+            return data.Id.ToString();
+        }
+        
+        var existing = await _dbContext.GameConfigurations.FirstOrDefaultAsync(c => c.Id == data.Id);
+        if (existing != null)
+        {
+            existing.BoardWidth = data.BoardWidth;
+            existing.BoardHeight = data.BoardHeight;
+            existing.WinCondition = data.WinCondition;
+            existing.IsCylindrical = data.IsCylindrical;
+            existing.Player1Color = data.Player1Color;
+            existing.Player2Color = data.Player2Color;
+            existing.P1Type = data.P1Type;
+            existing.P2Type = data.P2Type;
+            existing.RecomputeHash();
+        }
+        else
+        {
+            if (string.IsNullOrEmpty(data.HashId))
+            {
+                data.RecomputeHash();
+            }
+            _dbContext.GameConfigurations.Add(data);
+        }
+
+        await _dbContext.SaveChangesAsync();
+        return data.Id.ToString();
+    }
+
     public string SaveNew(GameConfiguration data)
     {
         if (HandleDuplicateHashCheck(data, true))

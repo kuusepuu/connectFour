@@ -39,7 +39,8 @@ public class SessionRepositoryEF : IRepository<GameSession>
     public string Save(GameSession data)
     {
         // --- Create or reuse snapshot ---
-        var inPlayConfId = Hashing.CustomComputeHash(data.Config);
+        // this assumes that hashid is present (aka recomputeHash before entering new game)
+        var inPlayConfId = data.Config.HashId;
         var inPlayConf = _dbContext.InPlayConfs.Find(inPlayConfId);
         if (inPlayConf == null)
         {
@@ -67,22 +68,12 @@ public class SessionRepositoryEF : IRepository<GameSession>
         }
         else
         {
-            var newSession = new GameSession
-            {
-                Id = data.Id,
-                Name = data.Name,
-                SerializedBoard = flat,
-                CurrentPlayer = data.CurrentPlayer,
-                IsFinished = data.IsFinished,
-                MoveCount = data.MoveCount,
-                Winner = data.Winner,
-                InPlayConf = inPlayConf
-            };
-            _dbContext.GameSessions.Add(newSession);
+            data.SerializedBoard = flat;
+            data.InPlayConf = inPlayConf;
+            _dbContext.GameSessions.Add(data);
         }
 
         _dbContext.SaveChanges();
-        CleanupOrphanInPlayConfs();
         return data.Id.ToString();
     }
 
@@ -100,6 +91,59 @@ public class SessionRepositoryEF : IRepository<GameSession>
         };
         
         return Save(newSession);
+    }
+    
+    //TODO: not totally sure about this, async in a headache
+    public async Task<string> SaveAsync(GameSession data)
+    {
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync();
+
+        // --- Ensure InPlayConf exists or create ---
+        var inPlayConfId = data.Config.HashId;
+        var inPlayConf = await _dbContext.InPlayConfs.FindAsync(inPlayConfId);
+
+        if (inPlayConf == null)
+        {
+            // Avoid duplicates in concurrent scenarios
+            inPlayConf = await _dbContext.InPlayConfs
+                .FirstOrDefaultAsync(ipc => ipc.Id == inPlayConfId);
+
+            if (inPlayConf == null)
+            {
+                inPlayConf = InPlayConf.FromConfig(data.Config);
+                _dbContext.InPlayConfs.Add(inPlayConf);
+            }
+        }
+
+        var flat = data.ToFlatBoard();
+
+        // --- Update or insert GameSession ---
+        var existing = await _dbContext.GameSessions
+            .Include(gs => gs.InPlayConf)
+            .FirstOrDefaultAsync(gs => gs.Id == data.Id);
+
+        if (existing != null)
+        {
+            existing.Name = data.Name;
+            existing.SerializedBoard = flat;
+            existing.CurrentPlayer = data.CurrentPlayer;
+            existing.IsFinished = data.IsFinished;
+            existing.MoveCount = data.MoveCount;
+            existing.Winner = data.Winner;
+            existing.InPlayConf = inPlayConf;
+        }
+        else
+        {
+            data.SerializedBoard = flat;
+            data.InPlayConf = inPlayConf;
+            _dbContext.GameSessions.Add(data);
+        }
+
+        // --- Save everything in one go ---
+        await _dbContext.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        return data.Id.ToString();
     }
 
     public GameSession Load(string id)

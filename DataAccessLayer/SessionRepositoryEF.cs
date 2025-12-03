@@ -2,7 +2,7 @@ using BLL;
 using Microsoft.EntityFrameworkCore;
 
 namespace DataAccessLayer;
-// TODO: make stuff async
+//TODO: reduce code duplication
 public class SessionRepositoryEF : IRepository<GameSession>
 {
     private readonly AppDbContext _dbContext;
@@ -145,6 +145,23 @@ public class SessionRepositoryEF : IRepository<GameSession>
         await transaction.CommitAsync();
 
         return data.Id.ToString();
+    }
+    
+    //TODO: not optimal, from config done twice
+    public async Task<string> SaveNewAsync(GameSession data)
+    {
+        var newSession = new GameSession()
+        {
+            Name = data.Name,
+            SerializedBoard = data.SerializedBoard,
+            CurrentPlayer = data.CurrentPlayer,
+            IsFinished = data.IsFinished,
+            MoveCount = data.MoveCount,
+            Winner = data.Winner,
+            InPlayConf = InPlayConf.FromConfig(data.Config)
+        };
+
+        return await SaveAsync(newSession);
     }
 
     public GameSession Load(string id)

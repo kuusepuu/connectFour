@@ -3,6 +3,7 @@
 namespace DataAccessLayer;
 using BLL;
 
+//TODO: reduce code duplication
 public class ConfigRepositoryEF: IRepository<GameConfiguration>
 {
     private readonly AppDbContext _dbContext;
@@ -165,7 +166,37 @@ public class ConfigRepositoryEF: IRepository<GameConfiguration>
 
         return newConfig.Id.ToString();
     }
+    
+    public async Task<string> SaveNewAsync(GameConfiguration data)
+    {
+        // Check for duplicates first
+        if (await HandleDuplicateHashCheckAsync(data, true))
+        {
+            return data.Id.ToString();
+        }
 
+        var newConfig = new GameConfiguration()
+        {
+            BoardWidth = data.BoardWidth,
+            BoardHeight = data.BoardHeight,
+            WinCondition = data.WinCondition,
+            IsCylindrical = data.IsCylindrical,
+            Player1Color = data.Player1Color,
+            Player2Color = data.Player2Color,
+            P1Type = data.P1Type,
+            P2Type = data.P2Type
+        };
+
+        // Compute hash for the new configuration
+        newConfig.RecomputeHash();
+
+        // Add and save asynchronously
+        _dbContext.GameConfigurations.Add(newConfig);
+        await _dbContext.SaveChangesAsync();
+
+        return newConfig.Id.ToString();
+    }
+    
     public GameConfiguration Load(string id)
     {
         var guid = Guid.Parse(id);

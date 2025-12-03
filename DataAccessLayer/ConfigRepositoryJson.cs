@@ -5,6 +5,8 @@ using System.Text.Json;
 
 // Apparently Task.Run is a way to get around async, but its not reccommended, because 
 // its not optimal and other better reasons
+
+//TODO: should i have filenames without json or with json
 public class ConfigRepositoryJson : IRepository<GameConfiguration>
 {
     private readonly JsonSerializerOptions _jsonOptions = new()

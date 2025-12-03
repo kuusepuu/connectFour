@@ -5,6 +5,7 @@ namespace DataAccessLayer;
 using BLL;
 using System.Text.Json;
 
+//TODO: should i have filenames without json or with json
 public class SessionRepositoryJson : IRepository<GameSession>
 {
     private readonly JsonSerializerOptions _jsonOptions = new()

@@ -44,6 +44,18 @@ public class ConfigRepositoryJson : IRepository<GameConfiguration>
     {
         return SaveInternal(config, true);
     }
+    
+    public Task<string> SaveAsync(GameConfiguration config)
+    {
+        // Call the real async implementation
+        return SaveInternalAsync(config, forceNewFile: false);
+    }
+
+    public Task<string> SaveNewAsync(GameConfiguration config)
+    {
+        return SaveInternalAsync(config, forceNewFile: true);
+    }
+
 
     private string SaveInternal(GameConfiguration config, bool forceNewFile)
     {
@@ -83,6 +95,37 @@ public class ConfigRepositoryJson : IRepository<GameConfiguration>
         // Update SourceFileName so future saves know this is the same file
         config.SourceFileName = fileName;
 
+        return Path.GetFileNameWithoutExtension(fileName);
+    }
+    
+    private async Task<string> SaveInternalAsync(GameConfiguration config, bool forceNewFile)
+    {
+        config.RecomputeHash();
+
+        // Hash lookup & file load are sync-only
+        var existingConfigId = FindExistingConfigByHash(config.HashId);
+        if (!string.IsNullOrEmpty(existingConfigId))
+        {
+            var existingConf = Load(existingConfigId);
+            config.CopyFrom(existingConf);
+            return existingConfigId;
+        }
+
+        var dir = FilesystemHelpers.GetConfigDirectory();
+        Directory.CreateDirectory(dir); // sync only
+
+        string fileName;
+        if (!forceNewFile && !string.IsNullOrEmpty(config.SourceFileName))
+            fileName = EnsureJsonExtension(config.SourceFileName);
+        else
+            fileName = GenerateDescriptiveFileName(config);
+
+        var fullPath = Path.Combine(dir, fileName);
+        var jsonStr = JsonSerializer.Serialize(config, _jsonOptions);
+
+        await WriteFileSafelyAsync(fullPath, jsonStr);
+
+        config.SourceFileName = fileName;
         return Path.GetFileNameWithoutExtension(fileName);
     }
 
@@ -139,6 +182,13 @@ public class ConfigRepositoryJson : IRepository<GameConfiguration>
         var tempPath = fullPath + ".tmp";
         File.WriteAllText(tempPath, content);
         File.Move(tempPath, fullPath, overwrite: true);
+    }
+    
+    private async Task WriteFileSafelyAsync(string fullPath, string content)
+    {
+        var tempPath = fullPath + ".tmp";
+        await File.WriteAllTextAsync(tempPath, content);
+        File.Move(tempPath, fullPath, overwrite: true); // no async version exists
     }
 
     public GameConfiguration Load(string id)

@@ -14,7 +14,7 @@ public class SessionRepositoryJson : IRepository<GameSession>
     };
 
     private string GetDirectory() => FilesystemHelpers.GetGameDirectory();
-    
+
     public List<(string id, string description)> List()
     {
         var dir = GetDirectory();
@@ -28,7 +28,7 @@ public class SessionRepositoryJson : IRepository<GameSession>
             })
             .ToList();
     }
-    
+
     public Task<List<(string id, string description)>> ListAsync()
     {
         return Task.FromResult(List());
@@ -36,64 +36,87 @@ public class SessionRepositoryJson : IRepository<GameSession>
 
     public string Save(GameSession session)
     {
+        return SaveInternal(session, forceNew: false);
+    }
+
+    public string SaveNew(GameSession session)
+    {
+        return SaveInternal(session, forceNew: true);
+    }
+
+    public Task<string> SaveAsync(GameSession session)
+    {
+        return SaveInternalAsync(session, forceNew: false);
+    }
+
+    public Task<string> SaveNewAsync(GameSession session)
+    {
+        return SaveInternalAsync(session, forceNew: true);
+    }
+
+
+    private string SaveInternal(GameSession session, bool forceNew)
+    {
         var dir = GetDirectory();
-        if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+        Directory.CreateDirectory(dir);
 
-        // Determine if this is an update or a new save
-        string fileName;
-
-        if (!string.IsNullOrEmpty(session.SourceFileName))
-        {
-            // Update existing file
-            fileName = session.SourceFileName.EndsWith(".json")
-                ? session.SourceFileName
-                : session.SourceFileName + ".json";
-        }
-        else
-        {
-            // New save — clean filename and add unique suffix
-            var safeName = string.Concat(session.Name.Split(Path.GetInvalidFileNameChars()));
-            if (string.IsNullOrWhiteSpace(safeName))
-                throw new ArgumentException("Game name cannot be empty or invalid.");
-
-            //TODO: add more info to name like in config
-            fileName = $"{safeName}_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.json";
-            session.SourceFileName = Path.GetFileNameWithoutExtension(fileName);
-        }
-
+        string fileName = GetFileName(session, forceNew);
         var fullPath = Path.Combine(dir, fileName);
         var tempPath = fullPath + ".tmp";
-        session.ToFlatBoardJson();
 
+        session.ToFlatBoardJson();
         var json = JsonSerializer.Serialize(session, _jsonOptions);
+
         File.WriteAllText(tempPath, json);
         File.Move(tempPath, fullPath, overwrite: true);
 
         return Path.GetFileNameWithoutExtension(fileName);
     }
-    
-    public string SaveNew(GameSession session)
+
+
+    private async Task<string> SaveInternalAsync(GameSession session, bool forceNew)
     {
         var dir = GetDirectory();
-        if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+        Directory.CreateDirectory(dir); // sync only
 
-        // Sanitize the name
+        string fileName = GetFileName(session, forceNew);
+        var fullPath = Path.Combine(dir, fileName);
+        var tempPath = fullPath + ".tmp";
+
+        session.ToFlatBoardJson();
+        var json = JsonSerializer.Serialize(session, _jsonOptions);
+
+        await File.WriteAllTextAsync(tempPath, json); // real async
+        File.Move(tempPath, fullPath, overwrite: true); // sync only
+
+        return Path.GetFileNameWithoutExtension(fileName);
+    }
+
+
+    private string GetFileName(GameSession session, bool forceNew)
+    {
+        if (!forceNew && !string.IsNullOrEmpty(session.SourceFileName))
+        {
+            // Update existing file
+            return session.SourceFileName.EndsWith(".json")
+                ? session.SourceFileName
+                : session.SourceFileName + ".json";
+        }
+
+        // New filename
         var safeName = string.Concat(session.Name.Split(Path.GetInvalidFileNameChars()));
         if (string.IsNullOrWhiteSpace(safeName))
             throw new ArgumentException("Game name cannot be empty or invalid.");
 
-        // Always create a new filename with timestamp
-        var fileName = $"{safeName}_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.json";
+        // TODO: thimk of better filename
+        var fileName = $"{safeName}_{DateTime.Now:yyyy-MM-dd_HH-mm-ss-fff}.json";
 
-        var fullPath = Path.Combine(dir, fileName);
-        var tempPath = fullPath + ".tmp";
-        session.ToFlatBoardJson();
+        if (!forceNew)
+        {
+            session.SourceFileName = Path.GetFileNameWithoutExtension(fileName);
+        }
 
-        var json = JsonSerializer.Serialize(session, _jsonOptions);
-        File.WriteAllText(tempPath, json);
-        File.Move(tempPath, fullPath, overwrite: true);
-
-        return Path.GetFileNameWithoutExtension(fileName);
+        return fileName;
     }
 
     public GameSession Load(string id)
@@ -107,8 +130,8 @@ public class SessionRepositoryJson : IRepository<GameSession>
         var jsonText = File.ReadAllText(fullPath);
         var session = JsonSerializer.Deserialize<GameSession>(jsonText, _jsonOptions)
                       ?? throw new InvalidDataException($"Failed to deserialize '{id}'.");
-        session.RestoreBoardFromFlat(session.SerializedBoard, 
-            session.Config.BoardWidth, 
+        session.RestoreBoardFromFlat(session.SerializedBoard,
+            session.Config.BoardWidth,
             session.Config.BoardHeight);
 
         // Track where it came from 

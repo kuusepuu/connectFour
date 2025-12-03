@@ -5,25 +5,54 @@
     ViewData["Title"] = "Home page";
 }
 
-<a asp-page="./NewGame">New Game</a>
+<a asp-page="./NewGame" class="btn btn-success mb-3 w-100">New Game</a>
 
+<input id="searchBox" class="form-control mb-3" placeholder="Search saved games..." />
 
 <table class="table table-striped">
     <thead>
     <tr>
-        <th>Id</th>
-        <th>Description</th>
+        <th>Saved Games</th>
     </tr>
     </thead>
-    <tbody>
+    <tbody id="gameTable">
     @foreach (var conf in Model.Sessions)
     {
         <tr>
-            <td>@conf.id</td>
-            <td>@conf.description</td>
+            <td>
+            <button class="btn btn-primary w-100">@conf.description</button>
+            </td>
         </tr>
     }
     </tbody>
 </table>
 
+@*fuzzy finder*@
+<script src="https://cdn.jsdelivr.net/npm/fuse.js@6.6.2"></script>
 
+<script>
+    const rows = Array.from(document.querySelectorAll("#gameTable tr"));
+    const items = rows.map(r => ({
+        text: r.innerText.trim(),
+        row: r
+    }));
+
+    const fuse = new Fuse(items, {
+        keys: ["text"],
+        threshold: 0.4
+    });
+
+    document.getElementById("searchBox").addEventListener("input", function () {
+        const query = this.value.trim();
+
+        if (query === "") {
+            rows.forEach(r => r.style.display = "");
+            return;
+        }
+
+        const results = fuse.search(query).map(r => r.item);
+
+        rows.forEach(r => r.style.display = "none");
+        results.forEach(r => r.row.style.display = "");
+    });
+</script>

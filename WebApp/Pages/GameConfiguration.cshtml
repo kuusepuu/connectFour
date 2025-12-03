@@ -1,0 +1,90 @@
+﻿@page
+@model GameConfigurationModel
+@{
+    ViewData["Title"] = "Game Configuration";
+}
+
+<h1 class="mb-4">@ViewData["Title"]</h1>
+<p class="mb-4">Use this page to make a Game configuration.</p>
+
+<div class="container">
+    <!-- First window: Configure Board -->
+    <div class="mb-5 p-3 border rounded">
+        <h3 class="mb-3">Configure Board</h3>
+        <div class="row g-3">
+            <!-- Left 2 boxes (top and bottom) -->
+            <div class="col-md-6 d-flex flex-column gap-3">
+                <div class="text-center">
+                    <label for="boardWidth" class="form-label">Board Width</label>
+                    <input type="number" class="form-control" id="boardWidth" placeholder="Width">
+                </div>
+                <div class="text-center">
+                    <label for="boardHeight" class="form-label">Board Height</label>
+                    <input type="number" class="form-control" id="boardHeight" placeholder="Height">
+                </div>
+            </div>
+
+            <!-- Right 2 boxes (Win Conditions) stacked -->
+            <div class="col-md-6 d-flex flex-column gap-3">
+                <div class="text-center">
+                    <label for="winCondition1" class="form-label">Win Condition 1</label>
+                    <input type="number" class="form-control" id="winCondition1" placeholder="Value">
+                </div>
+                <div class="text-center">
+                    <label class="form-label">Is Cylindrical</label>
+                    <button id="cylindricalToggle" class="btn w-100 btn-danger">Off</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Second window: Configure Players -->
+    <div class="p-3 border rounded">
+        <h3 class="mb-3">Configure Players</h3>
+        <div class="row g-3">
+            <!-- Top 2 boxes next to each other: Player Colors -->
+            <div class="col-md-6 text-center">
+                <label for="player1Color" class="form-label">Player 1 Color</label>
+                <input type="number" class="form-control" id="player1Color" placeholder="Color">
+            </div>
+            <div class="col-md-6 text-center">
+                <label for="player2Color" class="form-label">Player 2 Color</label>
+                <input type="number" class="form-control" id="player2Color" placeholder="Color">
+            </div>
+
+            <!-- Bottom 2 boxes next to each other: Player Types -->
+            <div class="col-md-6 text-center">
+                <label for="player1Type" class="form-label">Player 1 Type</label>
+                <input type="number" class="form-control" id="player1Type" placeholder="Type">
+            </div>
+            <div class="col-md-6 text-center">
+                <label for="player2Type" class="form-label">Player 2 Type</label>
+                <input type="number" class="form-control" id="player2Type" placeholder="Type">
+            </div>
+        </div>
+    </div>
+    
+    <div class="mt-4">
+        <button type="submit" class="btn btn-primary btn-lg w-100">Save Configuration</button>
+    </div>
+    
+</div>
+
+
+<script>
+    const toggleBtn = document.getElementById("cylindricalToggle");
+
+    toggleBtn.addEventListener("click", function() {
+        if (this.classList.contains("btn-danger")) {
+            // Turn on
+            this.classList.remove("btn-danger");
+            this.classList.add("btn-success");
+            this.innerText = "On";
+        } else {
+            // Turn off
+            this.classList.remove("btn-success");
+            this.classList.add("btn-danger");
+            this.innerText = "Off";
+        }
+    });
+</script>

@@ -17,7 +17,7 @@ namespace MenuSystem
             // --- Board Width ---
             _menu.AddMenuItem("", () =>
             {
-                _config.BoardWidth = adjustValue(_config.BoardWidth, 4, 70, "Board Width");
+                _config.BoardWidth = adjustValue(_config.BoardWidth, 4, 20, "Board Width");
                 AdjustWinCondition();
                 RefreshMenu();
                 OnValueChanged?.Invoke();
@@ -27,7 +27,7 @@ namespace MenuSystem
             // --- Board Height ---
             _menu.AddMenuItem("", () =>
             {
-                _config.BoardHeight = adjustValue(_config.BoardHeight, 4, 70, "Board Height");
+                _config.BoardHeight = adjustValue(_config.BoardHeight, 4, 20, "Board Height");
                 AdjustWinCondition();
                 RefreshMenu();
                 OnValueChanged?.Invoke();

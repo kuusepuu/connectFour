@@ -3,6 +3,7 @@ using DataAccessLayer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using DataAccessLayer;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace WebApp.Pages;
 
@@ -17,26 +18,25 @@ public class NewGameConfiguration : PageModel
     
     [BindProperty]
     public GameConfiguration Config { get; set; } = new();
+    
+    public IEnumerable<SelectListItem> Player1Colors { get; set; } = Array.Empty<SelectListItem>();
+    public IEnumerable<SelectListItem> Player2Colors { get; set; } = Array.Empty<SelectListItem>();
 
     public void OnGet()
     {
-        
+        LoadColorOptions();
     }
     
-    /*public async Task LoadDataAsync()
+    private void LoadColorOptions()
     {
-        Config = await _configRepo.LoadAsync(ConfigId);
-
-        Player1ColorOptions = ColorConfigurator
+        Player1Colors = ColorConfigurator
             .GetAvailableColors(Config, 1)
-            .Select(c => new SelectListItem(c.ToString(), c.ToString()))
-            .ToList();
+            .Select(c => new SelectListItem(c.ToString(), c.ToString()));
 
-        Player2ColorOptions = ColorConfigurator
+        Player2Colors = ColorConfigurator
             .GetAvailableColors(Config, 2)
-            .Select(c => new SelectListItem(c.ToString(), c.ToString()))
-            .ToList();
-    }*/
+            .Select(c => new SelectListItem(c.ToString(), c.ToString()));
+    }
     
     public async Task<IActionResult> OnPostAsync()
     {
@@ -45,12 +45,24 @@ public class NewGameConfiguration : PageModel
             return Page();
         }
 
-        // Compute hash (your BLL requirement)
+        if (Config.WinCondition > Config.BoardHeight || Config.WinCondition > Config.BoardWidth)
+        {
+            ModelState.AddModelError(string.Empty, "Win condition too big");
+            LoadColorOptions();
+            return Page();
+        }
+        
+        if (Config.Player1Color == Config.Player2Color)
+        {
+            ModelState.AddModelError(string.Empty, "Players cannot have the same color.");
+            LoadColorOptions();
+            return Page();
+        }
+        
         Config.RecomputeHash();
 
         await _configRepo.SaveAsync(Config);
-
-        // Redirect anywhere you like (list page, details page, etc.)
+        
         return RedirectToPage("./Index"); //TODO: maybe send somewhere else
     }
 }

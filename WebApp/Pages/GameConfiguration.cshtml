@@ -23,13 +23,13 @@
 
                     <div class="text-center">
                         <label asp-for="Config.BoardWidth" class="form-label"></label>
-                        <input asp-for="Config.BoardWidth" type="number" class="form-control" />
+                        <input asp-for="Config.BoardWidth" type="number" min="4" max="70" class="form-control" />
                         <span asp-validation-for="Config.BoardWidth" class="text-danger"></span>
                     </div>
 
                     <div class="text-center">
                         <label asp-for="Config.BoardHeight" class="form-label"></label>
-                        <input asp-for="Config.BoardHeight" type="number" class="form-control" />
+                        <input asp-for="Config.BoardHeight" type="number" min="4" max="70" class="form-control" />
                         <span asp-validation-for="Config.BoardHeight" class="text-danger"></span>
                     </div>
 
@@ -40,7 +40,7 @@
 
                     <div class="text-center">
                         <label asp-for="Config.WinCondition" class="form-label"></label>
-                        <input asp-for="Config.WinCondition" type="number" class="form-control" />
+                        <input asp-for="Config.WinCondition" type="number" min="3" max="@Math.Min(Model.Config.BoardWidth, Model.Config.BoardHeight)" class="form-control" />
                         <span asp-validation-for="Config.WinCondition" class="text-danger"></span>
                     </div>
 
@@ -72,7 +72,7 @@
                 <div class="col-md-6 text-center">
                     <label asp-for="Config.Player1Color" class="form-label"></label>
                     <select asp-for="Config.Player1Color" class="form-select"
-                            asp-items="Html.GetEnumSelectList<EPlayerColors>()">
+                            asp-items="Model.Player1Colors">
                     </select>
                     <span asp-validation-for="Config.Player1Color" class="text-danger"></span>
                 </div>
@@ -81,7 +81,7 @@
                 <div class="col-md-6 text-center">
                     <label asp-for="Config.Player2Color" class="form-label"></label>
                     <select asp-for="Config.Player2Color" class="form-select"
-                            asp-items="Html.GetEnumSelectList<EPlayerColors>()">
+                            asp-items="Model.Player2Colors">
                     </select>
                     <span asp-validation-for="Config.Player2Color" class="text-danger"></span>
                 </div>
@@ -116,7 +116,7 @@
     </div>
 </form>
 
-
+@*IsCylindrical animation*@
 <script>
     const toggleBtn = document.getElementById("cylindricalToggle");
     const hiddenField = document.querySelector("input[name='Config.IsCylindrical']");
@@ -136,4 +136,21 @@
             this.innerText = "On";
         }
     });
+</script>
+
+@*Dynamic win condition*@
+<script>
+    const widthInput = document.getElementById("Config_BoardWidth"); //gets the input field
+    const heightInput = document.getElementById("Config_BoardHeight"); // asp.net generates automatic id . == _
+    const winInput = document.getElementById("Config_WinCondition"); // so Config.sth == id=Config_sth
+
+    function adjustMaxWin() {
+        const maxWin = Math.min(parseInt(widthInput.value), parseInt(heightInput.value));
+        winInput.max = maxWin;
+        if (parseInt(winInput.value) > maxWin) winInput.value = maxWin;
+    }
+
+    // Listenes to the element before .addeventlistener
+    widthInput.addEventListener("input", adjustMaxWin); // input == type of event to drigger
+    heightInput.addEventListener("input", adjustMaxWin); // adjustMaxWin what func to activate if first parameter is changed
 </script>

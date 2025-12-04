@@ -42,13 +42,11 @@ namespace DataAccessLayer.Migrations
                     b.Property<int>("P2Type")
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("Player1Color")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
+                    b.Property<int>("Player1Color")
+                        .HasColumnType("INTEGER");
 
-                    b.Property<string>("Player2Color")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
+                    b.Property<int>("Player2Color")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("WinCondition")
                         .HasColumnType("INTEGER");
@@ -114,13 +112,11 @@ namespace DataAccessLayer.Migrations
                     b.Property<int>("P2Type")
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("Player1Color")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
+                    b.Property<int>("Player1Color")
+                        .HasColumnType("INTEGER");
 
-                    b.Property<string>("Player2Color")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
+                    b.Property<int>("Player2Color")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("WinCondition")
                         .HasColumnType("INTEGER");

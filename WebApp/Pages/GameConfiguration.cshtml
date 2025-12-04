@@ -1,5 +1,6 @@
 ﻿@page
-@model GameConfigurationModel
+@using BLL
+@model WebApp.Pages.NewGameConfiguration
 @{
     ViewData["Title"] = "Game Configuration";
 }
@@ -7,84 +8,132 @@
 <h1 class="mb-4">@ViewData["Title"]</h1>
 <p class="mb-4">Use this page to make a Game configuration.</p>
 
-<div class="container">
-    <!-- First window: Configure Board -->
-    <div class="mb-5 p-3 border rounded">
-        <h3 class="mb-3">Configure Board</h3>
-        <div class="row g-3">
-            <!-- Left 2 boxes (top and bottom) -->
-            <div class="col-md-6 d-flex flex-column gap-3">
-                <div class="text-center">
-                    <label for="boardWidth" class="form-label">Board Width</label>
-                    <input type="number" class="form-control" id="boardWidth" placeholder="Width">
-                </div>
-                <div class="text-center">
-                    <label for="boardHeight" class="form-label">Board Height</label>
-                    <input type="number" class="form-control" id="boardHeight" placeholder="Height">
-                </div>
-            </div>
+<form method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
-            <!-- Right 2 boxes (Win Conditions) stacked -->
-            <div class="col-md-6 d-flex flex-column gap-3">
-                <div class="text-center">
-                    <label for="winCondition1" class="form-label">Win Condition 1</label>
-                    <input type="number" class="form-control" id="winCondition1" placeholder="Value">
+    <div class="container">
+
+        <!--CONFIGURE BOARD -->
+        <div class="mb-5 p-3 border rounded">
+            <h3 class="mb-3">Configure Board</h3>
+            <div class="row g-3">
+
+                <!-- Left column -->
+                <div class="col-md-6 d-flex flex-column gap-3">
+
+                    <div class="text-center">
+                        <label asp-for="Config.BoardWidth" class="form-label"></label>
+                        <input asp-for="Config.BoardWidth" type="number" class="form-control" />
+                        <span asp-validation-for="Config.BoardWidth" class="text-danger"></span>
+                    </div>
+
+                    <div class="text-center">
+                        <label asp-for="Config.BoardHeight" class="form-label"></label>
+                        <input asp-for="Config.BoardHeight" type="number" class="form-control" />
+                        <span asp-validation-for="Config.BoardHeight" class="text-danger"></span>
+                    </div>
+
                 </div>
-                <div class="text-center">
-                    <label class="form-label">Is Cylindrical</label>
-                    <button id="cylindricalToggle" class="btn w-100 btn-danger">Off</button>
+
+                <!-- Right column -->
+                <div class="col-md-6 d-flex flex-column gap-3">
+
+                    <div class="text-center">
+                        <label asp-for="Config.WinCondition" class="form-label"></label>
+                        <input asp-for="Config.WinCondition" type="number" class="form-control" />
+                        <span asp-validation-for="Config.WinCondition" class="text-danger"></span>
+                    </div>
+
+                    <div class="text-center">
+                        <label asp-for="Config.IsCylindrical" class="form-label"></label>
+
+                        <!-- Hidden input to bind boolean correctly -->
+                        <input asp-for="Config.IsCylindrical" type="hidden" />
+
+                        <button id="cylindricalToggle"
+                                type="button"
+                                class="btn w-100 @(Model.Config.IsCylindrical ? "btn-success" : "btn-danger")">
+                            @(Model.Config.IsCylindrical ? "On" : "Off")
+                        </button>
+                    </div>
+
                 </div>
+
             </div>
         </div>
-    </div>
 
-    <!-- Second window: Configure Players -->
-    <div class="p-3 border rounded">
-        <h3 class="mb-3">Configure Players</h3>
-        <div class="row g-3">
-            <!-- Top 2 boxes next to each other: Player Colors -->
-            <div class="col-md-6 text-center">
-                <label for="player1Color" class="form-label">Player 1 Color</label>
-                <input type="number" class="form-control" id="player1Color" placeholder="Color">
-            </div>
-            <div class="col-md-6 text-center">
-                <label for="player2Color" class="form-label">Player 2 Color</label>
-                <input type="number" class="form-control" id="player2Color" placeholder="Color">
-            </div>
+        <!--CONFIGURE PLAYERS -->
+        <div class="p-3 border rounded">
+            <h3 class="mb-3">Configure Players</h3>
 
-            <!-- Bottom 2 boxes next to each other: Player Types -->
-            <div class="col-md-6 text-center">
-                <label for="player1Type" class="form-label">Player 1 Type</label>
-                <input type="number" class="form-control" id="player1Type" placeholder="Type">
-            </div>
-            <div class="col-md-6 text-center">
-                <label for="player2Type" class="form-label">Player 2 Type</label>
-                <input type="number" class="form-control" id="player2Type" placeholder="Type">
+            <div class="row g-3">
+
+                <!-- Player 1 Color -->
+                <div class="col-md-6 text-center">
+                    <label asp-for="Config.Player1Color" class="form-label"></label>
+                    <select asp-for="Config.Player1Color" class="form-select"
+                            asp-items="Html.GetEnumSelectList<EPlayerColors>()">
+                    </select>
+                    <span asp-validation-for="Config.Player1Color" class="text-danger"></span>
+                </div>
+
+                <!-- Player 2 Color -->
+                <div class="col-md-6 text-center">
+                    <label asp-for="Config.Player2Color" class="form-label"></label>
+                    <select asp-for="Config.Player2Color" class="form-select"
+                            asp-items="Html.GetEnumSelectList<EPlayerColors>()">
+                    </select>
+                    <span asp-validation-for="Config.Player2Color" class="text-danger"></span>
+                </div>
+
+                <!-- Player 1 Type -->
+                <div class="col-md-6 text-center">
+                    <label asp-for="Config.P1Type" class="form-label"></label>
+                    <select asp-for="Config.P1Type"
+                            class="form-select"
+                            asp-items="Html.GetEnumSelectList<EPlayerType>()">
+                    </select>
+                    <span asp-validation-for="Config.P1Type" class="text-danger"></span>
+                </div>
+
+                <!-- Player 2 Type -->
+                <div class="col-md-6 text-center">
+                    <label asp-for="Config.P2Type" class="form-label"></label>
+                    <select asp-for="Config.P2Type"
+                            class="form-select"
+                            asp-items="Html.GetEnumSelectList<EPlayerType>()">
+                    </select>
+                    <span asp-validation-for="Config.P2Type" class="text-danger"></span>
+                </div>
+
             </div>
         </div>
+
+        <div class="mt-4">
+            <button type="submit" class="btn btn-primary btn-lg w-100">Save Configuration</button>
+        </div>
+
     </div>
-    
-    <div class="mt-4">
-        <button type="submit" class="btn btn-primary btn-lg w-100">Save Configuration</button>
-    </div>
-    
-</div>
+</form>
 
 
 <script>
     const toggleBtn = document.getElementById("cylindricalToggle");
+    const hiddenField = document.querySelector("input[name='Config.IsCylindrical']");
 
-    toggleBtn.addEventListener("click", function() {
-        if (this.classList.contains("btn-danger")) {
-            // Turn on
-            this.classList.remove("btn-danger");
-            this.classList.add("btn-success");
-            this.innerText = "On";
-        } else {
-            // Turn off
+    toggleBtn.addEventListener("click", function () {
+        const isOn = hiddenField.value === "true";
+
+        if (isOn) {
+            hiddenField.value = "false";
             this.classList.remove("btn-success");
             this.classList.add("btn-danger");
             this.innerText = "Off";
+        } else {
+            hiddenField.value = "true";
+            this.classList.remove("btn-danger");
+            this.classList.add("btn-success");
+            this.innerText = "On";
         }
     });
 </script>

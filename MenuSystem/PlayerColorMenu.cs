@@ -9,7 +9,7 @@ namespace MenuSystem
         private readonly Menu _menu;
         private readonly GameConfiguration _config;
 
-        private PlayerColorMenu(GameConfiguration config, Func<int, string> chooseColor)
+        private PlayerColorMenu(GameConfiguration config, Func<int, EPlayerColors> chooseColor)
         {
             _config = config;
             _menu = new Menu("Configure Player Colors & Types", EMenuLevel.Deep);
@@ -35,7 +35,7 @@ namespace MenuSystem
             RefreshMenu();
         }
 
-        public static PlayerColorMenu Create(GameConfiguration config, Func<int, string> chooseColor)
+        public static PlayerColorMenu Create(GameConfiguration config, Func<int, EPlayerColors> chooseColor)
             => new PlayerColorMenu(config, chooseColor);
 
         public string Run() => _menu.Run();

@@ -10,7 +10,7 @@ namespace MenuSystem
             IRepository<GameConfiguration> configRepo,
             Func<string> enterName,
             Func<int, int, int, string, int> adjustValue,
-            Func<int, string> chooseColor,
+            Func<int, EPlayerColors> chooseColor,
             Func<List<(string id, string description)>, string?> selectConfigId // <-- UI layer delegate
         )
         {

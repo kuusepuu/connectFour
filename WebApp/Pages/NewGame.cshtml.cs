@@ -53,9 +53,9 @@ public class NewGame : PageModel
             return Page();
         }
         
-        var conf = _configRepo.Load(ConfigId);
+        var conf = await _configRepo.LoadAsync(ConfigId);
         var session = new GameSession(conf);
-        _sessionRepo.Save(session);
+        await _sessionRepo.SaveAsync(session);
         
         // redirect to gameplay
         return RedirectToPage("./GamePlay", new { id = session.Id });

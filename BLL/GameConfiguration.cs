@@ -19,8 +19,8 @@ public class GameConfiguration: BaseEntity
     public EPlayerType P1Type { get; set; } = EPlayerType.Human;
     public EPlayerType P2Type { get; set; } = EPlayerType.Human;
 
-    public string Player1Color { get; set; } = new("Red");
-    public string Player2Color { get; set; } = new("Blue");
+    public EPlayerColors Player1Color { get; set; } = EPlayerColors.Red;
+    public EPlayerColors Player2Color { get; set; } = EPlayerColors.Blue;
     
     [NotMapped] [JsonIgnore]
     public string ShortId => $"{(IsCylindrical ? "Cyl" : "Classic")}-{BoardWidth}x{BoardHeight}-win{WinCondition}";

@@ -7,7 +7,7 @@ using ConsoleUI;
         /// <summary>
         /// Console-specific method to select a color for a player using arrow keys.
         /// </summary>
-        public static string ChooseColor(GameConfiguration config, int playerNumber)
+        public static EPlayerColors ChooseColor(GameConfiguration config, int playerNumber)
         {
             var availableColors = ColorConfigurator.GetAvailableColors(config, playerNumber).ToArray();
             int selectedIndex = 0;

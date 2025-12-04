@@ -3,18 +3,17 @@ namespace ConsoleUI;
 
 public class ColorMapper
 {
-    public static ConsoleColor ToConsoleColor(string color)
+    public static ConsoleColor ToConsoleColor(EPlayerColors color)
     {
-        return color.ToLower() switch
+        return color switch
         {
-            "red" => ConsoleColor.Red,
-            "blue" => ConsoleColor.Blue,
-            "green" => ConsoleColor.Green,
-            "yellow" => ConsoleColor.Yellow,
-            "cyan" => ConsoleColor.Cyan,
-            "magenta" => ConsoleColor.Magenta,
-            "white" => ConsoleColor.White,
-            _ => ConsoleColor.Gray
+            EPlayerColors.Red => ConsoleColor.Red,
+            EPlayerColors.Blue => ConsoleColor.Blue,
+            EPlayerColors.Green => ConsoleColor.Green,
+            EPlayerColors.Yellow => ConsoleColor.Yellow,
+            EPlayerColors.Cyan => ConsoleColor.Cyan,
+            EPlayerColors.Magenta => ConsoleColor.Magenta,
+            _ => ConsoleColor.White
         };
     }
 }

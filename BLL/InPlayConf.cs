@@ -13,8 +13,8 @@ public class InPlayConf
     public int BoardHeight { get; set; }
     public int WinCondition { get; set; }
     public bool IsCylindrical { get; set; }
-    public string Player1Color { get; set; } = "";
-    public string Player2Color { get; set; } = "";
+    public EPlayerColors Player1Color { get; set; }
+    public EPlayerColors Player2Color { get; set; }
     public EPlayerType P1Type { get; set; }
     public EPlayerType P2Type { get; set; }
     public ICollection<GameSession> GameSessions { get; set; } = new List<GameSession>();

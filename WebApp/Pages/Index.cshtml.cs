@@ -15,6 +15,8 @@ public class IndexModel : PageModel
     }
 
     public List<(string id, string description)> Sessions { get; set; } = default!;
+
+    [BindProperty] public string SessionId { get; set; } = default!;
     
     public async void OnGetAsync()
     {

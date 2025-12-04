@@ -53,7 +53,7 @@
 
                         <button id="cylindricalToggle"
                                 type="button"
-                                class="btn w-100 @(Model.Config.IsCylindrical ? "btn-success" : "btn-danger")">
+                                class="btn w-100 @(Model.Config.IsCylindrical ? "btn-outline-success" : "btn-outline-danger")">
                             @(Model.Config.IsCylindrical ? "On" : "Off")
                         </button>
                     </div>
@@ -111,7 +111,7 @@
         </div>
 
         <div class="mt-4">
-            <button type="submit" class="btn btn-primary btn-lg w-100">
+            <button type="submit" class="btn btn-outline-primary btn-lg w-100">
                 @(Model.IsEdit ? "Save Changes" : "Create Configuration")
             </button>
         </div>
@@ -119,7 +119,7 @@
     </div>
 </form>
 
-@*IsCylindrical animation*@
+@*IsCylindrical animation, needed after page is loaded*@
 <script>
     const toggleBtn = document.getElementById("cylindricalToggle");
     const hiddenField = document.querySelector("input[name='Config.IsCylindrical']");
@@ -129,12 +129,12 @@
 
         if (isOn) {
             hiddenField.value = "false";
-            this.classList.remove("btn-success");
+            this.classList.remove("btn-outline-success");
             this.classList.add("btn-danger");
             this.innerText = "Off";
         } else {
             hiddenField.value = "true";
-            this.classList.remove("btn-danger");
+            this.classList.remove("btn-outline-danger");
             this.classList.add("btn-success");
             this.innerText = "On";
         }

@@ -5,7 +5,7 @@
     ViewData["Title"] = "Home page";
 }
 
-<a asp-page="./NewGame" class="btn btn-success mb-3 w-100">New Game</a>
+<a asp-page="./NewGame" class="btn btn-outline-success mb-3 w-100">New Game</a>
 
 <input id="searchBox" class="form-control mb-3" placeholder="Search saved games..." />
 
@@ -13,6 +13,7 @@
     <thead>
     <tr>
         <th>Saved Games</th>
+        <th></th>
     </tr>
     </thead>
     <tbody id="gameTable">
@@ -20,7 +21,7 @@
     {
         <tr>
             <td>
-            <button class="btn btn-primary w-100">@conf.description</button>
+            <button class="btn btn-outline-primary w-100">@conf.description</button>
             </td>
         </tr>
     }
@@ -30,30 +31,8 @@
 @*fuzzy finder*@
 @*TODO: doesnt filter enough, look into it*@
 <script src="https://cdn.jsdelivr.net/npm/fuse.js@6.6.2"></script>
-
 <script>
-    const rows = Array.from(document.querySelectorAll("#gameTable tr"));
-    const items = rows.map(r => ({
-        text: r.innerText.trim(),
-        row: r
-    }));
-
-    const fuse = new Fuse(items, {
-        keys: ["text"],
-        threshold: 0.4
-    });
-
-    document.getElementById("searchBox").addEventListener("input", function () {
-        const query = this.value.trim();
-
-        if (query === "") {
-            rows.forEach(r => r.style.display = "");
-            return;
-        }
-
-        const results = fuse.search(query).map(r => r.item);
-
-        rows.forEach(r => r.style.display = "none");
-        results.forEach(r => r.row.style.display = "");
+    document.addEventListener("DOMContentLoaded", function () {
+        enableTableSearch("searchBox", "gameTable");
     });
 </script>

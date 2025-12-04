@@ -37,7 +37,7 @@ public class NewGame : PageModel
     {
         if (!ModelState.IsValid)
         {
-            await _configRepo.ListAsync();;
+            Configs = await _configRepo.ListAsync();;
             return Page();
         }
         

@@ -18,7 +18,7 @@ public class NewGame : PageModel
         _sessionRepo = sessionRepo;
     }
 
-    public SelectList ConfigurationSelectList { get; set; } = default!;
+    public List<(string id, string description)> Configs { get; set; } = default!;
     [BindProperty]
     public string ConfigId { get; set; } = default!;
     
@@ -30,26 +30,14 @@ public class NewGame : PageModel
     
     public async Task OnGetAsync()
     {
-        await LoadDataAsync();
-    }
-    
-    private async Task LoadDataAsync()
-    {
-        var data = await _configRepo.ListAsync();
-        var data2 = data.Select(i => new
-        {
-            id = i.id,
-            value = i.description
-        }).ToList();
-        
-        ConfigurationSelectList = new SelectList(data2, "id", "value");
+        Configs = await _configRepo.ListAsync();
     }
     
     public async Task<IActionResult> OnPostAsync()
     {
         if (!ModelState.IsValid)
         {
-            await LoadDataAsync();
+            await _configRepo.ListAsync();;
             return Page();
         }
         
@@ -59,6 +47,16 @@ public class NewGame : PageModel
         
         // redirect to gameplay
         return RedirectToPage("./GamePlay", new { id = session.Id });
+    }
+    
+    public async Task<IActionResult> OnPostDeleteAsync(string id)
+    {
+        if (!string.IsNullOrEmpty(id))
+        {
+            await _configRepo.DeleteAsync(id);
+        }
+
+        return RedirectToPage(); // refresh the current page
     }
     
 }

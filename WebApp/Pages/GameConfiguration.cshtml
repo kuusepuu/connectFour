@@ -10,6 +10,7 @@
 
 <form method="post">
     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <input type="hidden" asp-for="Config.Id" />
 
     <div class="container">
 
@@ -110,7 +111,9 @@
         </div>
 
         <div class="mt-4">
-            <button type="submit" class="btn btn-primary btn-lg w-100">Save Configuration</button>
+            <button type="submit" class="btn btn-primary btn-lg w-100">
+                @(Model.IsEdit ? "Save Changes" : "Create Configuration")
+            </button>
         </div>
 
     </div>

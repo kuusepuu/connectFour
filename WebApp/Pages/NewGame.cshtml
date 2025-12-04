@@ -3,20 +3,57 @@
 
 <h1>Start a new game</h1>
 
-<form method="post">
-    <div class="row">
-        <div class="col-md-4">
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<a class="btn btn-success mb-3" href="@Url.Page("/GameConfiguration")">+ New Configuration</a>
 
-            <div class="form-group">
-                <label asp-for="ConfigId" class="control-label"></label>
-                <select asp-for="ConfigId" class="form-select" asp-items="Model.ConfigurationSelectList"></select>
-                <span asp-validation-for="ConfigId" class="text-danger"></span>
-            </div>
-            
-            <div class="form-group">
-                <input type="submit" value="Start" class="btn btn-primary" />
-            </div>
-        </div>
-    </div>
-</form>
+<input id="searchBox" placeholder="Search configurations..." class="form-control mb-2"/>
+
+<table class="table" id="configTable">
+    <thead>
+    <tr>
+        <th>Configuration</th>
+        <th></th>
+    </tr>
+    </thead>
+    <tbody>
+    @foreach (var config in Model.Configs)
+    {
+        <tr>
+            <td>
+                <form method="post" asp-page="/GamePlay" style="margin:0;">
+                    <input type="hidden" name="id" value="@config.id"/>
+                    <button type="submit" class="btn btn-primary w-100 text-start">
+                        @config.description
+                    </button>
+                </form>
+            </td>
+            <td class="d-flex gap-2">
+                <form method="get" asp-page="/GameConfiguration" style="margin:0;">
+                    <input type="hidden" name="id" value="@config.id"/>
+                    <button type="submit" class="btn btn-success">
+                        Edit
+                    </button>
+                </form>
+
+                <form method="post" asp-page="/NewGame" asp-page-handler="Delete"
+                      onsubmit="return confirm('Are you sure you want to delete this configuration?');"
+                      style="margin:0;">
+                    <input type="hidden" name="id" value="@config.id"/>
+                    <button type="submit" class="btn btn-danger">
+                        Delete
+                    </button>
+                </form>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>
+
+
+
+
+<script src="https://cdn.jsdelivr.net/npm/fuse.js@6.6.2"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        enableTableSearch("searchBox", "configTable");
+    });
+</script>

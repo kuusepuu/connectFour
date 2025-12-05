@@ -17,11 +17,25 @@
     </tr>
     </thead>
     <tbody id="gameTable">
-    @foreach (var conf in Model.Sessions)
+    @foreach (var session in Model.Sessions)
     {
         <tr>
             <td>
-            <button class="btn btn-outline-primary w-100">@conf.description</button>
+                <form method="get" asp-page="/Gameplay">
+                    <input type="hidden" name="id" value="@session.id"/>
+                    <button type="submit" class="btn btn-outline-primary w-100 text-start">
+                        @session.description
+                    </button>
+                </form>
+            </td>
+            <td>
+                <form method="post" asp-page="/Index" asp-page-handler="Delete"
+                      onsubmit="return confirm('Are you sure you want to delete this game?');">
+                    <input type="hidden" name="id" value="@session.id"/>
+                    <button type="submit" class="btn btn-outline-danger">
+                        Delete
+                    </button>
+                </form>
             </td>
         </tr>
     }

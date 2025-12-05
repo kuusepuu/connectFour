@@ -22,5 +22,15 @@ public class IndexModel : PageModel
     {
         Sessions = await _sessionRepo.ListAsync();
     }
+
+    public async Task<IActionResult> OnPostDeleteAsync(string id)
+    {
+        if (!string.IsNullOrEmpty(id))
+        {
+            await _sessionRepo.DeleteAsync(id);
+        }
+        
+        return RedirectToPage();
+    }
     
 }

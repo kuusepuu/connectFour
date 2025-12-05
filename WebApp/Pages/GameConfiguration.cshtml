@@ -5,8 +5,8 @@
     ViewData["Title"] = "Game Configuration";
 }
 
-<h1 class="mb-4">@ViewData["Title"]</h1>
-<p class="mb-4">Use this page to make a Game configuration.</p>
+<h1 class="mb-4 text-center">@ViewData["Title"]</h1>
+<p class="mb-4 text-center">Use this page to make a Game configuration.</p>
 
 <form method="post">
     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
@@ -130,12 +130,12 @@
         if (isOn) {
             hiddenField.value = "false";
             this.classList.remove("btn-outline-success");
-            this.classList.add("btn-danger");
+            this.classList.add("btn-outline-danger");
             this.innerText = "Off";
         } else {
             hiddenField.value = "true";
             this.classList.remove("btn-outline-danger");
-            this.classList.add("btn-success");
+            this.classList.add("btn-outline-success");
             this.innerText = "On";
         }
     });
@@ -157,3 +157,5 @@
     widthInput.addEventListener("input", adjustMaxWin); // input == type of event to drigger
     heightInput.addEventListener("input", adjustMaxWin); // adjustMaxWin what func to activate if first parameter is changed
 </script>
+
+@*TODO: add dynamic color blocking, if one chooses other cant*@

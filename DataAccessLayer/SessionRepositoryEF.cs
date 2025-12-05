@@ -94,10 +94,8 @@ public class SessionRepositoryEF : IRepository<GameSession>
     }
     
     //TODO: not totally sure about this, async in a headache
-    //TODO: Fuck it, it is what it is, leave as is, if not figure out by friday, ask Andres how to do 
     public async Task<string> SaveAsync(GameSession data)
     {
-        await using var transaction = await _dbContext.Database.BeginTransactionAsync();
 
         // --- Ensure InPlayConf exists or create ---
         var inPlayConfId = data.Config.HashId;
@@ -142,7 +140,6 @@ public class SessionRepositoryEF : IRepository<GameSession>
 
         // --- Save everything in one go ---
         await _dbContext.SaveChangesAsync();
-        await transaction.CommitAsync();
 
         return data.Id.ToString();
     }

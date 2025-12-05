@@ -9,44 +9,38 @@
 
 <input id="searchBox" class="form-control mb-3" placeholder="Search saved games..." />
 
-<table class="table table-striped">
-    <thead>
-    <tr>
-        <th>Saved Games</th>
-        <th></th>
-    </tr>
-    </thead>
-    <tbody id="gameTable">
-    @foreach (var session in Model.Sessions)
-    {
-        <tr>
-            <td>
-                <form method="get" asp-page="/Gameplay">
-                    <input type="hidden" name="id" value="@session.id"/>
+<div class="container">
+    <h5 class="mb-3">Saved Games</h5>
+    <div class="list-group" id="gameList">
+        @foreach (var session in Model.Sessions)
+        {
+            <div class="list-group-item d-flex justify-content-between align-items-center">
+
+                <form method="get" asp-page="/Gameplay" class="flex-grow-1 me-2">
+                    <input type="hidden" name="id" value="@session.id" />
                     <button type="submit" class="btn btn-outline-primary w-100 text-start">
                         @session.description
                     </button>
                 </form>
-            </td>
-            <td>
-                <form method="post" asp-page="/Index" asp-page-handler="Delete"
+                
+                <form method="post"
+                      asp-page="/Index"
+                      asp-page-handler="Delete"
                       onsubmit="return confirm('Are you sure you want to delete this game?');">
-                    <input type="hidden" name="id" value="@session.id"/>
+                    <input type="hidden" name="id" value="@session.id" />
                     <button type="submit" class="btn btn-outline-danger">
                         Delete
                     </button>
                 </form>
-            </td>
-        </tr>
-    }
-    </tbody>
-</table>
+            </div>
+        }
+    </div>
+</div>
 
 @*fuzzy finder*@
 @*TODO: doesnt filter enough, look into it*@
-<script src="https://cdn.jsdelivr.net/npm/fuse.js@6.6.2"></script>
 <script>
     document.addEventListener("DOMContentLoaded", function () {
-        enableTableSearch("searchBox", "gameTable");
+        enableTableSearch("searchBox", "gameList");
     });
 </script>

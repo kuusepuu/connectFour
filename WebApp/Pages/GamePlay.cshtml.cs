@@ -13,6 +13,7 @@ public class GamePlay : PageModel
         _sessionRepo = sessionRepo;
     }
 
+    
     public string GameId { get; set; } = default!;
     public GameBrain GameBrain { get; set; } = default!;
     public string? ViewMessage { get; set; }

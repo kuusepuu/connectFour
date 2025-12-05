@@ -35,10 +35,9 @@ body {
 }
 
 
-/*====== GPT suggested see if neccessary ========*/
 .board {
+  margin: 10px auto;
   border-collapse: collapse;
-  margin-top: 10px;
 }
 
 .cell {
@@ -51,22 +50,30 @@ body {
   cursor: pointer;
 }
 
-.arrow-row {
-  font-size: 36px;
-  text-align: center;
-  margin-bottom: 5px;
-}
-
-.arrow {
-  display: inline-block;
-  width: 60px;
-  cursor: pointer;
-}
-
 /* Piece colors */
 .p1 { color: red; }
 .p2 { color: blue; }
+.p1-yellow { color: goldenrod; }
+.p2-yellow { color: goldenrod; }
+.p1-green { color: green; }
+.p2-green { color: green; }
+.p1-cyan { color: cyan; }
+.p2-cyan { color: cyan; }
+.p1-magenta { color: magenta; }
+.p2-magenta { color: magenta; }
+.p1-blue { color: blue; }
+.p2-blue { color: blue; }
 
 /* Winning highlight */
 .win1 { background-color: rgba(255, 0, 0, 0.3); color: red; }
 .win2 { background-color: rgba(0, 0, 255, 0.3); color: blue; }
+.win1-yellow { background-color: rgba(255, 215, 0, 0.3); color: goldenrod; }
+.win2-yellow { background-color: rgba(255, 215, 0, 0.3); color: goldenrod; }
+.win1-green { background-color: rgba(0, 128, 0, 0.3); color: green; }
+.win2-green { background-color: rgba(0, 128, 0, 0.3); color: green; }
+.win1-cyan { background-color: rgba(0, 255, 255, 0.3); color: cyan; }
+.win2-cyan { background-color: rgba(0, 255, 255, 0.3); color: cyan; }
+.win1-magenta { background-color: rgba(255, 0, 255, 0.3); color: magenta; }
+.win2-magenta { background-color: rgba(255, 0, 255, 0.3); color: magenta; }
+.win1-blue { background-color: rgba(0, 0, 255, 0.3); color: blue; }
+.win2-blue { background-color: rgba(0, 0, 255, 0.3); color: blue; }

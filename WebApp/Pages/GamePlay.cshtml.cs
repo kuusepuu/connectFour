@@ -15,14 +15,24 @@ public class GamePlay : PageModel
 
     public string GameId { get; set; } = default!;
     public GameBrain GameBrain { get; set; } = default!;
-    
+    public string? ViewMessage { get; set; }
+
     public void OnGet(string id, int? move)
     {
         GameId = id;
         
         var session = _sessionRepo.Load(id);
+        if (session.IsFinished)
+        {
+            GameBrain = new GameBrain(session);
+            //TODO: put right player not number
+            ViewMessage = session.Winner != null
+                ? $"Game over! Winner: {session.Winner}"
+                : "Game over! It's a tie!";
+            
+            return;
+        }
         GameBrain = new GameBrain(session);
-        // restore state
         if (move.HasValue)
         {
             int targetRow = GameBrain.GetNextEmptyRow(move.Value);

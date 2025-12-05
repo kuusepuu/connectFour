@@ -2,10 +2,16 @@
 @model WebApp.Pages.GamePlay
 @using BLL
 
-<h2>Game Board</h2>
+<h2 class="text-center">Game Board</h2>
 
+@if (!string.IsNullOrEmpty(Model.ViewMessage))
+{
+    <div class="alert alert-info text-center">
+        @Model.ViewMessage
+    </div>
+}
 
-<table class="board">
+<table class="board text-center">
     @for (int y = 0; y < Model.GameBrain.GetBoard().GetLength(1); y++)
     {
         <tr>
@@ -37,10 +43,16 @@
     };
 
     string GetCssClass(ECellState value) => value switch {
-        ECellState.Player1 => "p1",
-        ECellState.Player2 => "p2",
-        ECellState.Player1Wins => "win1",
-        ECellState.Player2Wins => "win2",
+        ECellState.Player1 => "p1 " + GetPlayerColorClass(1),
+        ECellState.Player2 => "p2 " + GetPlayerColorClass(2),
+        ECellState.Player1Wins => "win1 " + GetPlayerColorClass(1),
+        ECellState.Player2Wins => "win2 " + GetPlayerColorClass(2),
         _ => ""
     };
+    
+    string GetPlayerColorClass(int playerNumber) {
+        var config = Model.GameBrain.GetConfig();
+        var color = playerNumber == 1 ? config.Player1Color : config.Player2Color;
+        return $"p{playerNumber}-{color.ToString().ToLower()}";
+    }
 }

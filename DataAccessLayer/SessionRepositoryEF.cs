@@ -39,7 +39,6 @@ public class SessionRepositoryEF : IRepository<GameSession>
     public string Save(GameSession data)
     {
         // --- Create or reuse snapshot ---
-        // this assumes that hashid is present (aka recomputeHash before entering new game)
         var inPlayConfId = data.Config.HashId;
         var inPlayConf = _dbContext.InPlayConfs.Find(inPlayConfId);
         if (inPlayConf == null)
@@ -68,9 +67,18 @@ public class SessionRepositoryEF : IRepository<GameSession>
         }
         else
         {
-            data.SerializedBoard = flat;
-            data.InPlayConf = inPlayConf;
-            _dbContext.GameSessions.Add(data);
+            var newSession = new GameSession
+            {
+                Id = data.Id,
+                Name = data.Name,
+                SerializedBoard = flat,
+                CurrentPlayer = data.CurrentPlayer,
+                IsFinished = data.IsFinished,
+                MoveCount = data.MoveCount,
+                Winner = data.Winner,
+                InPlayConf = inPlayConf
+            };
+            _dbContext.GameSessions.Add(newSession);
         }
 
         _dbContext.SaveChanges();
@@ -133,9 +141,19 @@ public class SessionRepositoryEF : IRepository<GameSession>
         }
         else
         {
-            data.SerializedBoard = flat;
-            data.InPlayConf = inPlayConf;
-            _dbContext.GameSessions.Add(data);
+            var newSession = new GameSession
+            {
+                Id = data.Id,
+                Name = data.Name,
+                SerializedBoard = flat,
+                CurrentPlayer = data.CurrentPlayer,
+                IsFinished = data.IsFinished,
+                MoveCount = data.MoveCount,
+                Winner = data.Winner,
+                InPlayConf = inPlayConf
+            };
+            _dbContext.GameSessions.Add(newSession);
+
         }
 
         // --- Save everything in one go ---

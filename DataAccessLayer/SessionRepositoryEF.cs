@@ -95,7 +95,7 @@ public class SessionRepositoryEF : IRepository<GameSession>
             IsFinished = data.IsFinished,
             MoveCount = data.MoveCount,
             Winner = data.Winner,
-            InPlayConf = InPlayConf.FromConfig(data.Config)
+            Config = data.Config
         };
         
         return Save(newSession);
@@ -173,7 +173,7 @@ public class SessionRepositoryEF : IRepository<GameSession>
             IsFinished = data.IsFinished,
             MoveCount = data.MoveCount,
             Winner = data.Winner,
-            InPlayConf = InPlayConf.FromConfig(data.Config)
+            Config = data.Config
         };
 
         return await SaveAsync(newSession);

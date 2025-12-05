@@ -40,6 +40,7 @@ var rootMenu = new Menu("Connect 4 Main Menu", EMenuLevel.Root);
 
 rootMenu.AddMenuItem("Play New Game!", () =>
 {
+    //TODO: ask for name
     config.RecomputeHash();
     var session = new GameSession(config);
     var controller = new GameController(session, sessionRepo);

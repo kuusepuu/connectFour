@@ -95,7 +95,8 @@ public class SessionRepositoryEF : IRepository<GameSession>
             IsFinished = data.IsFinished,
             MoveCount = data.MoveCount,
             Winner = data.Winner,
-            Config = data.Config
+            Config = data.Config,
+            Board = data.Board
         };
         
         return Save(newSession);
@@ -162,7 +163,7 @@ public class SessionRepositoryEF : IRepository<GameSession>
         return data.Id.ToString();
     }
     
-    //TODO: not optimal, from config done twice
+    
     public async Task<string> SaveNewAsync(GameSession data)
     {
         var newSession = new GameSession()
@@ -173,9 +174,10 @@ public class SessionRepositoryEF : IRepository<GameSession>
             IsFinished = data.IsFinished,
             MoveCount = data.MoveCount,
             Winner = data.Winner,
-            Config = data.Config
+            Config = data.Config,
+            Board = data.Board
         };
-
+        
         return await SaveAsync(newSession);
     }
 
@@ -272,7 +274,7 @@ public class SessionRepositoryEF : IRepository<GameSession>
         _dbContext.SaveChanges();
     }
 
-    //This approach should be faster look into it more and then change others as well, 
+    //This approach should be faster look into it more and then change others as well,
     private async Task CleanupOrphanInPlayConfsAsync()
     {
         await _dbContext.InPlayConfs

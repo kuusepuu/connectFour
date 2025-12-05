@@ -17,11 +17,11 @@ public class GamePlay : PageModel
     public GameBrain GameBrain { get; set; } = default!;
     public string? ViewMessage { get; set; }
 
-    public void OnGet(string id, int? move)
+    public async Task OnGetAsync(string id, int? move)
     {
         GameId = id;
         
-        var session = _sessionRepo.Load(id);
+        var session = await _sessionRepo.LoadAsync(id);
         if (session.IsFinished)
         {
             GameBrain = new GameBrain(session);
@@ -39,7 +39,7 @@ public class GamePlay : PageModel
             GameBrain.CommitMove(move.Value, targetRow);
             GameBrain.CheckWinner(move.Value,  targetRow);
             
-            _sessionRepo.Save(session);
+            await _sessionRepo.SaveAsync(session);
         }
     }
 }

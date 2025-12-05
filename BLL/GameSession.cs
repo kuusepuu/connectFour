@@ -5,6 +5,7 @@ namespace BLL;
 
 public class GameSession: BaseEntity
 {
+    //TODO: maibe add move count and/or is finished/winner to the name
     public string Name { get; set; }
     [NotMapped]
     public GameConfiguration Config { get; set; }

@@ -52,7 +52,7 @@ public class GamePlay : PageModel
         
         if (session.IsFinished)
         {
-            return new JsonResult(new { success = false, message = "Game is already finished." });
+            return new JsonResult(new { success = false});
         }
         
         GameBrain gameBrain = new GameBrain(session);
@@ -60,7 +60,7 @@ public class GamePlay : PageModel
         
         if (targetRow == -1)
         {
-            return new JsonResult(new { success = false, message = "Column is full." });
+            return new JsonResult(new { success = false});
         }
 
         gameBrain.CommitMove(column, targetRow);

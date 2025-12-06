@@ -1,5 +1,6 @@
 using BLL;
 using Microsoft.EntityFrameworkCore;
+using System.Threading.Tasks;
 
 namespace DataAccessLayer;
 //TODO: reduce code duplication
@@ -38,51 +39,59 @@ public class SessionRepositoryEF : IRepository<GameSession>
     
     public string Save(GameSession data)
     {
-        // --- Create or reuse snapshot ---
-        var inPlayConfId = data.Config.HashId;
-        var inPlayConf = _dbContext.InPlayConfs.Find(inPlayConfId);
-        if (inPlayConf == null)
+        try
         {
-            inPlayConf = InPlayConf.FromConfig(data.Config);
-            _dbContext.InPlayConfs.Add(inPlayConf);
-        }
-        
-        // --- Serialize the board explicitly ---
-        var flat = data.ToFlatBoard();
-
-        // --- Update or insert session ---
-        var existing = _dbContext.GameSessions
-            .Include(gs => gs.InPlayConf)
-            .FirstOrDefault(gs => gs.Id == data.Id);
-
-        if (existing != null)
-        {
-            existing.Name = data.Name;
-            existing.SerializedBoard = flat;
-            existing.CurrentPlayer = data.CurrentPlayer;
-            existing.IsFinished = data.IsFinished;
-            existing.MoveCount = data.MoveCount;
-            existing.Winner = data.Winner;
-            existing.InPlayConf = inPlayConf;
-        }
-        else
-        {
-            var newSession = new GameSession
+            // --- Create or reuse snapshot ---
+            var inPlayConfId = data.Config.HashId;
+            var inPlayConf = _dbContext.InPlayConfs.Find(inPlayConfId);
+            if (inPlayConf == null)
             {
-                Id = data.Id,
-                Name = data.Name,
-                SerializedBoard = flat,
-                CurrentPlayer = data.CurrentPlayer,
-                IsFinished = data.IsFinished,
-                MoveCount = data.MoveCount,
-                Winner = data.Winner,
-                InPlayConf = inPlayConf
-            };
-            _dbContext.GameSessions.Add(newSession);
-        }
+                inPlayConf = InPlayConf.FromConfig(data.Config);
+                _dbContext.InPlayConfs.Add(inPlayConf);
+            }
+            
+            // --- Serialize the board explicitly ---
+            var flat = data.ToFlatBoard();
 
-        _dbContext.SaveChanges();
-        return data.Id.ToString();
+            // --- Update or insert session ---
+            var existing = _dbContext.GameSessions
+                .Include(gs => gs.InPlayConf)
+                .FirstOrDefault(gs => gs.Id == data.Id);
+
+            if (existing != null)
+            {
+                existing.Name = data.Name;
+                existing.SerializedBoard = flat;
+                existing.CurrentPlayer = data.CurrentPlayer;
+                existing.IsFinished = data.IsFinished;
+                existing.MoveCount = data.MoveCount;
+                existing.Winner = data.Winner;
+                existing.InPlayConf = inPlayConf;
+            }
+            else
+            {
+                var newSession = new GameSession
+                {
+                    Id = data.Id,
+                    Name = data.Name,
+                    SerializedBoard = flat,
+                    CurrentPlayer = data.CurrentPlayer,
+                    IsFinished = data.IsFinished,
+                    MoveCount = data.MoveCount,
+                    Winner = data.Winner,
+                    InPlayConf = inPlayConf
+                };
+                _dbContext.GameSessions.Add(newSession);
+            }
+
+            _dbContext.SaveChanges();
+            return data.Id.ToString();
+        }
+        catch (Exception ex)
+        {
+            // Log the exception here if needed
+            throw new Exception("Failed to save game session: " + ex.Message, ex);
+        }
     }
 
     public string SaveNew(GameSession data)
@@ -105,180 +114,243 @@ public class SessionRepositoryEF : IRepository<GameSession>
     //TODO: not totally sure about this, async in a headache
     public async Task<string> SaveAsync(GameSession data)
     {
-
-        // --- Ensure InPlayConf exists or create ---
-        var inPlayConfId = data.Config.HashId;
-        var inPlayConf = await _dbContext.InPlayConfs.FindAsync(inPlayConfId);
-
-        if (inPlayConf == null)
+        try
         {
-            // Avoid duplicates in concurrent scenarios
-            inPlayConf = await _dbContext.InPlayConfs
-                .FirstOrDefaultAsync(ipc => ipc.Id == inPlayConfId);
+            // --- Ensure InPlayConf exists or create ---
+            var inPlayConfId = data.Config.HashId;
+            var inPlayConf = await _dbContext.InPlayConfs.FindAsync(inPlayConfId);
 
             if (inPlayConf == null)
             {
-                inPlayConf = InPlayConf.FromConfig(data.Config);
-                _dbContext.InPlayConfs.Add(inPlayConf);
+                // Avoid duplicates in concurrent scenarios
+                inPlayConf = await _dbContext.InPlayConfs
+                    .FirstOrDefaultAsync(ipc => ipc.Id == inPlayConfId);
+
+                if (inPlayConf == null)
+                {
+                    inPlayConf = InPlayConf.FromConfig(data.Config);
+                    _dbContext.InPlayConfs.Add(inPlayConf);
+                }
             }
-        }
 
-        var flat = data.ToFlatBoard();
+            var flat = data.ToFlatBoard();
 
-        // --- Update or insert GameSession ---
-        var existing = await _dbContext.GameSessions
-            .Include(gs => gs.InPlayConf)
-            .FirstOrDefaultAsync(gs => gs.Id == data.Id);
+            // --- Update or insert GameSession ---
+            var existing = await _dbContext.GameSessions
+                .Include(gs => gs.InPlayConf)
+                .FirstOrDefaultAsync(gs => gs.Id == data.Id);
 
-        if (existing != null)
-        {
-            existing.Name = data.Name;
-            existing.SerializedBoard = flat;
-            existing.CurrentPlayer = data.CurrentPlayer;
-            existing.IsFinished = data.IsFinished;
-            existing.MoveCount = data.MoveCount;
-            existing.Winner = data.Winner;
-            existing.InPlayConf = inPlayConf;
-        }
-        else
-        {
-            var newSession = new GameSession
+            if (existing != null)
             {
-                Id = data.Id,
-                Name = data.Name,
-                SerializedBoard = flat,
-                CurrentPlayer = data.CurrentPlayer,
-                IsFinished = data.IsFinished,
-                MoveCount = data.MoveCount,
-                Winner = data.Winner,
-                InPlayConf = inPlayConf
-            };
-            _dbContext.GameSessions.Add(newSession);
+                existing.Name = data.Name;
+                existing.SerializedBoard = flat;
+                existing.CurrentPlayer = data.CurrentPlayer;
+                existing.IsFinished = data.IsFinished;
+                existing.MoveCount = data.MoveCount;
+                existing.Winner = data.Winner;
+                existing.InPlayConf = inPlayConf;
+            }
+            else
+            {
+                var newSession = new GameSession
+                {
+                    Id = data.Id,
+                    Name = data.Name,
+                    SerializedBoard = flat,
+                    CurrentPlayer = data.CurrentPlayer,
+                    IsFinished = data.IsFinished,
+                    MoveCount = data.MoveCount,
+                    Winner = data.Winner,
+                    InPlayConf = inPlayConf
+                };
+                _dbContext.GameSessions.Add(newSession);
 
+            }
+
+            // --- Save everything in one go ---
+            await _dbContext.SaveChangesAsync();
+
+            return data.Id.ToString();
         }
-
-        // --- Save everything in one go ---
-        await _dbContext.SaveChangesAsync();
-
-        return data.Id.ToString();
+        catch (Exception ex)
+        {
+            // Log the exception here if needed
+            throw new Exception("Failed to save game session asynchronously: " + ex.Message, ex);
+        }
     }
     
     
     public async Task<string> SaveNewAsync(GameSession data)
     {
-        var newSession = new GameSession()
+        try
         {
-            Name = data.Name,
-            SerializedBoard = data.SerializedBoard,
-            CurrentPlayer = data.CurrentPlayer,
-            IsFinished = data.IsFinished,
-            MoveCount = data.MoveCount,
-            Winner = data.Winner,
-            Config = data.Config,
-            Board = data.Board
-        };
-        
-        return await SaveAsync(newSession);
+            var newSession = new GameSession()
+            {
+                Name = data.Name,
+                SerializedBoard = data.SerializedBoard,
+                CurrentPlayer = data.CurrentPlayer,
+                IsFinished = data.IsFinished,
+                MoveCount = data.MoveCount,
+                Winner = data.Winner,
+                Config = data.Config,
+                Board = data.Board
+            };
+            
+            return await SaveAsync(newSession);
+        }
+        catch (Exception ex)
+        {
+            // Log the exception here if needed
+            throw new Exception("Failed to save new game session asynchronously: " + ex.Message, ex);
+        }
     }
 
     public GameSession Load(string id)
     {
-        var guid = Guid.Parse(id);
-
-        var session = _dbContext.GameSessions
-            .Include(gs => gs.InPlayConf)
-            .AsNoTracking()
-            .FirstOrDefault(gs => gs.Id == guid)
-            ?? throw new KeyNotFoundException($"GameSession {id} not found.");
-
-        var ipc = session.InPlayConf!;
-        session.Config = new GameConfiguration
+        try
         {
-            BoardWidth = ipc.BoardWidth,
-            BoardHeight = ipc.BoardHeight,
-            WinCondition = ipc.WinCondition,
-            IsCylindrical = ipc.IsCylindrical,
-            Player1Color = ipc.Player1Color,
-            Player2Color = ipc.Player2Color,
-            P1Type = ipc.P1Type,
-            P2Type = ipc.P2Type
-        };
+            var guid = Guid.Parse(id);
 
-        // ---  Explicit reconstruction of the board ---
-        session.RestoreBoardFromFlat(session.SerializedBoard, ipc.BoardWidth, ipc.BoardHeight);
+            var session = _dbContext.GameSessions
+                .Include(gs => gs.InPlayConf)
+                .AsNoTracking()
+                .FirstOrDefault(gs => gs.Id == guid)
+                ?? throw new KeyNotFoundException($"GameSession {id} not found.");
 
-        return session;
+            var ipc = session.InPlayConf!;
+            session.Config = new GameConfiguration
+            {
+                BoardWidth = ipc.BoardWidth,
+                BoardHeight = ipc.BoardHeight,
+                WinCondition = ipc.WinCondition,
+                IsCylindrical = ipc.IsCylindrical,
+                Player1Color = ipc.Player1Color,
+                Player2Color = ipc.Player2Color,
+                P1Type = ipc.P1Type,
+                P2Type = ipc.P2Type
+            };
+
+            // ---  Explicit reconstruction of the board ---
+            session.RestoreBoardFromFlat(session.SerializedBoard, ipc.BoardWidth, ipc.BoardHeight);
+
+            return session;
+        }
+        catch (Exception ex)
+        {
+            // Log the exception here if needed
+            throw new Exception("Failed to load game session: " + ex.Message, ex);
+        }
     }
     public async Task<GameSession> LoadAsync(string id)
     {
-        var guid = Guid.Parse(id);
-
-        var session = await _dbContext.GameSessions
-            .Include(gs => gs.InPlayConf)
-            .AsNoTracking()
-            .FirstOrDefaultAsync(gs => gs.Id == guid)
-            ?? throw new KeyNotFoundException($"GameSession {id} not found.");
-
-        var ipc = session.InPlayConf!;
-        session.Config = new GameConfiguration
+        try
         {
-            BoardWidth = ipc.BoardWidth,
-            BoardHeight = ipc.BoardHeight,
-            WinCondition = ipc.WinCondition,
-            IsCylindrical = ipc.IsCylindrical,
-            Player1Color = ipc.Player1Color,
-            Player2Color = ipc.Player2Color,
-            P1Type = ipc.P1Type,
-            P2Type = ipc.P2Type
-        };
+            var guid = Guid.Parse(id);
 
-        // ---  Explicit reconstruction of the board ---
-        session.RestoreBoardFromFlat(session.SerializedBoard, ipc.BoardWidth, ipc.BoardHeight);
+            var session = await _dbContext.GameSessions
+                .Include(gs => gs.InPlayConf)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(gs => gs.Id == guid)
+                ?? throw new KeyNotFoundException($"GameSession {id} not found.");
 
-        return session;
+            var ipc = session.InPlayConf!;
+            session.Config = new GameConfiguration
+            {
+                BoardWidth = ipc.BoardWidth,
+                BoardHeight = ipc.BoardHeight,
+                WinCondition = ipc.WinCondition,
+                IsCylindrical = ipc.IsCylindrical,
+                Player1Color = ipc.Player1Color,
+                Player2Color = ipc.Player2Color,
+                P1Type = ipc.P1Type,
+                P2Type = ipc.P2Type
+            };
+
+            // ---  Explicit reconstruction of the board ---
+            session.RestoreBoardFromFlat(session.SerializedBoard, ipc.BoardWidth, ipc.BoardHeight);
+
+            return session;
+        }
+        catch (Exception ex)
+        {
+            // Log the exception here if needed
+            throw new Exception("Failed to load game session asynchronously: " + ex.Message, ex);
+        }
     }
 
     public void Delete(string id)
     {
-        var guid = Guid.Parse(id);
-        var session = _dbContext.GameSessions
-            .FirstOrDefault(gs => gs.Id == guid);
+        try
+        {
+            var guid = Guid.Parse(id);
+            var session = _dbContext.GameSessions
+                .FirstOrDefault(gs => gs.Id == guid);
 
-        if (session == null) return;
+            if (session == null) return;
 
-        _dbContext.GameSessions.Remove(session);
-        _dbContext.SaveChanges();
-        CleanupOrphanInPlayConfs();
+            _dbContext.GameSessions.Remove(session);
+            _dbContext.SaveChanges();
+            CleanupOrphanInPlayConfs();
+        }
+        catch (Exception ex)
+        {
+            // Log the exception here if needed
+            throw new Exception("Failed to delete game session: " + ex.Message, ex);
+        }
     }
 
     public async Task DeleteAsync(string id)
     {
-        var guid = Guid.Parse(id);
-        var session = await _dbContext.GameSessions
-            .FirstOrDefaultAsync(gs => gs.Id == guid);
-        
-        if (session == null) return;
-        _dbContext.GameSessions.Remove(session);
-        await _dbContext.SaveChangesAsync();
-        await CleanupOrphanInPlayConfsAsync();
+        try
+        {
+            var guid = Guid.Parse(id);
+            var session = await _dbContext.GameSessions
+                .FirstOrDefaultAsync(gs => gs.Id == guid);
+            
+            if (session == null) return;
+            _dbContext.GameSessions.Remove(session);
+            await _dbContext.SaveChangesAsync();
+            await CleanupOrphanInPlayConfsAsync();
+        }
+        catch (Exception ex)
+        {
+            // Log the exception here if needed
+            throw new Exception("Failed to delete game session asynchronously: " + ex.Message, ex);
+        }
     }
 
     private void CleanupOrphanInPlayConfs()
     {
-        var orphans = _dbContext.InPlayConfs
-            .Where(ipc => !_dbContext.GameSessions.Any(gs => gs.InPlayConfId == ipc.Id))
-            .ToList();
+        try
+        {
+            var orphans = _dbContext.InPlayConfs
+                .Where(ipc => !_dbContext.GameSessions.Any(gs => gs.InPlayConfId == ipc.Id))
+                .ToList();
 
-        if (orphans.Count <= 0) return; //might be unneccessary
-        _dbContext.InPlayConfs.RemoveRange(orphans);
-        _dbContext.SaveChanges();
+            if (orphans.Count <= 0) return; //might be unneccessary
+            _dbContext.InPlayConfs.RemoveRange(orphans);
+            _dbContext.SaveChanges();
+        }
+        catch (Exception ex)
+        {
+            // Log the exception here if needed
+            throw new Exception("Failed to cleanup orphan InPlayConfs: " + ex.Message, ex);
+        }
     }
 
     //This approach should be faster look into it more and then change others as well,
     private async Task CleanupOrphanInPlayConfsAsync()
     {
-        await _dbContext.InPlayConfs
-            .Where(ipc => !_dbContext.GameSessions.Any(gs => gs.InPlayConfId == ipc.Id))
-            .ExecuteDeleteAsync();
+        try
+        {
+            await _dbContext.InPlayConfs
+                .Where(ipc => !_dbContext.GameSessions.Any(gs => gs.InPlayConfId == ipc.Id))
+                .ExecuteDeleteAsync();
+        }
+        catch (Exception ex)
+        {
+            // Log the exception here if needed
+            throw new Exception("Failed to cleanup orphan InPlayConfs asynchronously: " + ex.Message, ex);
+        }
     }
 }

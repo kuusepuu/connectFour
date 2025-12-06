@@ -27,8 +27,25 @@
 </table>
 
 <script>
-    function drop(column) {
-        window.location.href = "?id=@Model.GameId&move=" + column;
+    async function drop(column) {
+        try {
+            const response = await fetch('?handler=Move&id=@Model.GameId&column=' + column, {
+                method: 'POST'
+            });
+
+            if (response.ok) {
+                const result = await response.json();
+                if (result.success) {
+                    window.location.reload();
+                } else {
+                    alert(result.message);
+                }
+            } else {
+                console.error('Failed to make move');
+            }
+        } catch (error) {
+            console.error('Error making move:', error);
+        }
     }
 </script>
 

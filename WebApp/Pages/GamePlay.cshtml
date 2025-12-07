@@ -11,6 +11,21 @@
     </div>
 }
 
+<div class="game-info text-center mb-3">
+    <div class="current-player">
+        Current Player: <span id="currentPlayer" data-player-number="@Model.GameBrain.GetCurrentPlayerName()">@Model.GameBrain.GetCurrentPlayerName()</span>
+    </div>
+    <div class="multiplayer-status">
+        <span id="multiplayerStatus" class="badge bg-info">Single Player Mode</span>
+        <button class="btn btn-sm btn-outline-primary" onclick="startMultiplayer()">Start Multiplayer</button>
+    </div>
+    <div class="game-id">
+        Game ID: <code>@Model.GameId</code>
+        <button class="btn btn-sm btn-outline-primary" onclick="copyGameId()">Share</button>
+    </div>
+    <div id="errorMessage" class="alert alert-danger" style="display: none;"></div>
+</div>
+
 <table class="board text-center">
     @for (int y = 0; y < Model.GameBrain.GetBoard().GetLength(1); y++)
     {
@@ -26,25 +41,152 @@
     }
 </table>
 
+<script src="~/lib/signalr/signalr.js"></script>
 <script>
-    async function drop(column) {
-        try {
-            const response = await fetch('?handler=Move&id=@Model.GameId&column=' + column, {
-                method: 'POST'
-            });
+let connection;
+let isMultiplayer = false;
+let myPlayerNumber = 0;
 
-            if (response.ok) {
-                const result = await response.json();
-                if (result.success) {
-                    window.location.reload();
-                }
+// Start multiplayer mode
+async function startMultiplayer() {
+    if (connection) return; // already started
+    isMultiplayer = true;
+    updateMultiplayerStatus('Connecting...', 'bg-warning');
+
+    connection = new signalR.HubConnectionBuilder()
+        .withUrl("/gamehub")
+        .withAutomaticReconnect()
+        .build();
+
+    // Listen to server events
+    connection.on("GameJoined", (data) => {
+        updateBoard(data.board);
+        myPlayerNumber = data.playerNumber || 0;
+        updateMultiplayerStatus('Multiplayer Mode Active!', 'bg-success');
+        setCurrentPlayer(data.currentPlayer);
+    });
+
+    connection.on("GameStateChanged", (gameState) => {
+        updateBoard(gameState.board);
+        setCurrentPlayer(gameState.currentPlayer);
+    });
+
+    connection.on("GameEnded", (result) => {
+        const message = result.isTie ? "It's a tie!" : `Player ${result.winner} wins!`;
+        alert(message);
+    });
+
+    connection.on("Error", (msg) => {
+        showError(msg);
+    });
+
+    try {
+        await connection.start();
+        const playerName = prompt("Enter your name") || "Player";
+        await connection.invoke("JoinGame", "@Model.GameId", playerName);
+    } catch (err) {
+        console.error(err);
+        alert("Connection failed. Refresh page and try again.");
+        isMultiplayer = false;
+        updateMultiplayerStatus('Single Player Mode', 'bg-info');
+    }
+}
+
+// Handle a player dropping a piece
+async function drop(column) {
+    const currentPlayer = parseInt(document.getElementById('currentPlayer').dataset.playerNumber);
+    if (isMultiplayer) {
+        if (myPlayerNumber !== currentPlayer) {
+            alert("Not your turn!");
+            return;
+        }
+        try {
+            await connection.invoke("MakeMove", "@Model.GameId", column);
+        } catch (err) {
+            console.error(err);
+            showError("Move failed. Try again.");
+        }
+    } else {
+        // Single-player AJAX
+        try {
+            const res = await fetch(`?handler=Move&id=@Model.GameId&column=${column}`, { method: 'POST' });
+            if (res.ok) {
+                const result = await res.json();
+                updateBoard(result.board);
+                setCurrentPlayer(result.currentPlayer);
             } else {
-                console.error('Failed to make move');
+                showError("Move failed. Try again.");
             }
-        } catch (error) {
-            console.error('Error making move:', error);
+        } catch (err) {
+            console.error(err);
+            showError("Network error.");
         }
     }
+}
+
+// Update the board cells
+function updateBoard(board) {
+    const cells = document.querySelectorAll('.cell');
+    let index = 0;
+    for (let y = 0; y < board.length; y++) {      // rows
+        for (let x = 0; x < board[y].length; x++) { // columns
+            const value = board[y][x];
+            const cell = cells[index++];
+            cell.textContent = getSymbol(value);
+            cell.className = 'cell ' + getCssClass(value);
+        }
+    }
+}
+
+// Set the current player (number and display)
+function setCurrentPlayer(playerNumber) {
+    const el = document.getElementById('currentPlayer');
+    el.dataset.playerNumber = playerNumber;
+    el.textContent = playerNumber === 1 ? 'Player 1' : 'Player 2';
+}
+
+// Helpers for symbols and CSS
+function getSymbol(value) {
+    switch(value) {
+        case 0: return '';
+        case 1: case 2: return '●';
+        case 3: return 'W';
+        case 4: return 'W';
+        default: return '?';
+    }
+}
+
+function getCssClass(value) {
+    switch(value) {
+        case 1: return 'p1 p1-red';
+        case 2: return 'p2 p2-yellow';
+        case 3: return 'win1 p1-red';
+        case 4: return 'win2 p2-yellow';
+        default: return '';
+    }
+}
+
+// Display error messages
+function showError(msg) {
+    const el = document.getElementById('errorMessage');
+    el.textContent = msg;
+    el.style.display = 'block';
+    setTimeout(() => el.style.display = 'none', 3000);
+}
+
+// Update multiplayer badge
+function updateMultiplayerStatus(text, badgeClass) {
+    const el = document.getElementById('multiplayerStatus');
+    el.textContent = text;
+    el.className = 'badge ' + badgeClass;
+}
+
+// Copy game ID to clipboard
+function copyGameId() {
+    navigator.clipboard.writeText('@Model.GameId').then(() => {
+        alert('Game ID copied! Share with a friend to play multiplayer.');
+    });
+}
 </script>
 
 @functions {

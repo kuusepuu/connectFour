@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using DataAccessLayer;
 using BLL;
+using WebApp.Hubs;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -33,6 +34,9 @@ builder.Services.AddScoped<IRepository<GameSession>, SessionRepositoryEF>();
 
 builder.Services.AddRazorPages();
 
+// Add SignalR services
+builder.Services.AddSignalR();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -56,5 +60,8 @@ app.UseAuthorization();
 app.MapStaticAssets();
 app.MapRazorPages()
     .WithStaticAssets();
+
+// Map SignalR hub
+app.MapHub<GameHub>("/gamehub");
 
 app.Run();

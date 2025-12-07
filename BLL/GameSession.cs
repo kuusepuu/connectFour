@@ -60,4 +60,22 @@ public class GameSession: BaseEntity
         Board = new ECellState[Config.BoardWidth, Config.BoardHeight];
     }
     
+    //for web 
+public ECellState[][] ToJaggedArray()
+{
+    int width = Board.GetLength(0);
+    int height = Board.GetLength(1);
+
+    var jagged = new ECellState[height][]; // rows
+    for (int y = 0; y < height; y++)
+    {
+        jagged[y] = new ECellState[width]; // columns
+        for (int x = 0; x < width; x++)
+        {
+            jagged[y][x] = Board[x, y]; // row-major
+        }
+    }
+    return jagged;
+}
+    
 }

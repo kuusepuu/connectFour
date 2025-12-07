@@ -42,6 +42,7 @@ public class NewGame : PageModel
         }
         
         var conf = await _configRepo.LoadAsync(ConfigId);
+        conf.RecomputeHash(); //TODO: remember your fuck up, never again
         var session = new GameSession(conf);
         await _sessionRepo.SaveAsync(session);
         

@@ -75,6 +75,9 @@ public class GamePlay : PageModel
         
         await _sessionRepo.SaveAsync(session);
 
-        return new JsonResult(new { success = true, winner = session.Winner, isFinished = session.IsFinished });
+        return new JsonResult(new { success = true, winner = session.Winner,
+            isFinished = session.IsFinished,
+            currentPlayer = session.CurrentPlayer,
+            board = session.ToJaggedArray() });
     }
 }

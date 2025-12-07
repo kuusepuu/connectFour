@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using System.Threading.Tasks;
 
 namespace DataAccessLayer;
+
 //TODO: reduce code duplication
 public class SessionRepositoryEF : IRepository<GameSession>
 {
@@ -25,10 +26,10 @@ public class SessionRepositoryEF : IRepository<GameSession>
                 )
             );
         }
-        
-        return result;
 
+        return result;
     }
+
     //TODO: make it a helper method that adds async to normal to list if possible?
     public async Task<List<(string id, string description)>> ListAsync()
     {
@@ -36,7 +37,7 @@ public class SessionRepositoryEF : IRepository<GameSession>
             .Select(dbsession => (dbsession.Id.ToString(), dbsession.Name))
             .ToList();
     }
-    
+
     public string Save(GameSession data)
     {
         try
@@ -49,7 +50,7 @@ public class SessionRepositoryEF : IRepository<GameSession>
                 inPlayConf = InPlayConf.FromConfig(data.Config);
                 _dbContext.InPlayConfs.Add(inPlayConf);
             }
-            
+
             // --- Serialize the board explicitly ---
             var flat = data.ToFlatBoard();
 
@@ -107,10 +108,10 @@ public class SessionRepositoryEF : IRepository<GameSession>
             Config = data.Config,
             Board = data.Board
         };
-        
+
         return Save(newSession);
     }
-    
+
     //TODO: not totally sure about this, async in a headache
     public async Task<string> SaveAsync(GameSession data)
     {
@@ -120,18 +121,13 @@ public class SessionRepositoryEF : IRepository<GameSession>
             var inPlayConfId = data.Config.HashId;
             var inPlayConf = await _dbContext.InPlayConfs.FindAsync(inPlayConfId);
 
+
             if (inPlayConf == null)
             {
-                // Avoid duplicates in concurrent scenarios
-                inPlayConf = await _dbContext.InPlayConfs
-                    .FirstOrDefaultAsync(ipc => ipc.Id == inPlayConfId);
-
-                if (inPlayConf == null)
-                {
-                    inPlayConf = InPlayConf.FromConfig(data.Config);
-                    _dbContext.InPlayConfs.Add(inPlayConf);
-                }
+                inPlayConf = InPlayConf.FromConfig(data.Config);
+                _dbContext.InPlayConfs.Add(inPlayConf);
             }
+
 
             var flat = data.ToFlatBoard();
 
@@ -148,7 +144,10 @@ public class SessionRepositoryEF : IRepository<GameSession>
                 existing.IsFinished = data.IsFinished;
                 existing.MoveCount = data.MoveCount;
                 existing.Winner = data.Winner;
-                existing.InPlayConf = inPlayConf;
+                if (existing.InPlayConfId != inPlayConf.Id)
+                {
+                    existing.InPlayConf = inPlayConf;
+                }
             }
             else
             {
@@ -164,7 +163,6 @@ public class SessionRepositoryEF : IRepository<GameSession>
                     InPlayConf = inPlayConf
                 };
                 _dbContext.GameSessions.Add(newSession);
-
             }
 
             // --- Save everything in one go ---
@@ -178,8 +176,8 @@ public class SessionRepositoryEF : IRepository<GameSession>
             throw new Exception("Failed to save game session asynchronously: " + ex.Message, ex);
         }
     }
-    
-    
+
+
     public async Task<string> SaveNewAsync(GameSession data)
     {
         try
@@ -195,7 +193,7 @@ public class SessionRepositoryEF : IRepository<GameSession>
                 Config = data.Config,
                 Board = data.Board
             };
-            
+
             return await SaveAsync(newSession);
         }
         catch (Exception ex)
@@ -212,10 +210,10 @@ public class SessionRepositoryEF : IRepository<GameSession>
             var guid = Guid.Parse(id);
 
             var session = _dbContext.GameSessions
-                .Include(gs => gs.InPlayConf)
-                .AsNoTracking()
-                .FirstOrDefault(gs => gs.Id == guid)
-                ?? throw new KeyNotFoundException($"GameSession {id} not found.");
+                              .Include(gs => gs.InPlayConf)
+                              .AsNoTracking()
+                              .FirstOrDefault(gs => gs.Id == guid)
+                          ?? throw new KeyNotFoundException($"GameSession {id} not found.");
 
             var ipc = session.InPlayConf!;
             session.Config = new GameConfiguration
@@ -229,6 +227,7 @@ public class SessionRepositoryEF : IRepository<GameSession>
                 P1Type = ipc.P1Type,
                 P2Type = ipc.P2Type
             };
+            session.Config.RecomputeHash();
 
             // ---  Explicit reconstruction of the board ---
             session.RestoreBoardFromFlat(session.SerializedBoard, ipc.BoardWidth, ipc.BoardHeight);
@@ -241,6 +240,7 @@ public class SessionRepositoryEF : IRepository<GameSession>
             throw new Exception("Failed to load game session: " + ex.Message, ex);
         }
     }
+
     public async Task<GameSession> LoadAsync(string id)
     {
         try
@@ -248,10 +248,10 @@ public class SessionRepositoryEF : IRepository<GameSession>
             var guid = Guid.Parse(id);
 
             var session = await _dbContext.GameSessions
-                .Include(gs => gs.InPlayConf)
-                .AsNoTracking()
-                .FirstOrDefaultAsync(gs => gs.Id == guid)
-                ?? throw new KeyNotFoundException($"GameSession {id} not found.");
+                              .Include(gs => gs.InPlayConf)
+                              .AsNoTracking()
+                              .FirstOrDefaultAsync(gs => gs.Id == guid)
+                          ?? throw new KeyNotFoundException($"GameSession {id} not found.");
 
             var ipc = session.InPlayConf!;
             session.Config = new GameConfiguration
@@ -265,6 +265,7 @@ public class SessionRepositoryEF : IRepository<GameSession>
                 P1Type = ipc.P1Type,
                 P2Type = ipc.P2Type
             };
+            session.Config.RecomputeHash();
 
             // ---  Explicit reconstruction of the board ---
             session.RestoreBoardFromFlat(session.SerializedBoard, ipc.BoardWidth, ipc.BoardHeight);
@@ -306,7 +307,7 @@ public class SessionRepositoryEF : IRepository<GameSession>
             var guid = Guid.Parse(id);
             var session = await _dbContext.GameSessions
                 .FirstOrDefaultAsync(gs => gs.Id == guid);
-            
+
             if (session == null) return;
             _dbContext.GameSessions.Remove(session);
             await _dbContext.SaveChangesAsync();

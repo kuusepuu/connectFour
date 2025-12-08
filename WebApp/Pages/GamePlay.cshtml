@@ -33,14 +33,8 @@
         <div class="input-group">
             <input type="text" id="gameLink" class="form-control" readonly
                    value="@Model.MultiplayerLink" />
-            <button class="btn btn-outline-primary" type="button" onclick="copyGameLink()">
-                Copy Link
-            </button>
         </div>
         <small class="text-muted">Share this link with a friend to play multiplayer</small>
-    </div>
-    <div id="multiplayerInfo" class="alert alert-info" style="display: @(Model.IsMultiplayerEnabled ? "none" : "block");">
-        This game was loaded from a saved session. Use the "Enable Multiplayer" button to connect to multiplayer mode.
     </div>
     <div id="errorMessage" class="alert alert-danger" style="display: none;"></div>
 </div>
@@ -115,11 +109,6 @@ async function startMultiplayer() {
             linkSection.style.display = 'block';
         }
         
-        // Hide the info message
-        const infoSection = document.getElementById('multiplayerInfo');
-        if (infoSection) {
-            infoSection.style.display = 'none';
-        }
     });
 
     connection.on("GameStateChanged", (gameState) => {
@@ -167,12 +156,6 @@ async function startMultiplayer() {
         isMultiplayer = false;
         updateMultiplayerStatus('Single Player Mode', 'bg-info');
         
-        // Show the info message again
-        const infoSection = document.getElementById('multiplayerInfo');
-        if (infoSection) {
-            infoSection.style.display = 'block';
-        }
-        
         // Show the multiplayer button again
         const button = document.getElementById('multiplayerButton');
         if (button) {
@@ -207,12 +190,6 @@ document.addEventListener('DOMContentLoaded', function() {
     } else if (isMultiplayerGame()) {
         // Auto-start multiplayer for shared links
         startMultiplayer();
-    } else {
-        // Show info message for saved games
-        const infoSection = document.getElementById('multiplayerInfo');
-        if (infoSection) {
-            infoSection.style.display = 'block';
-        }
     }
 });
 
@@ -293,7 +270,6 @@ function getCssClass(value) {
 }
 
 // Helper function to get color class based on player number and prefix
-// This matches the C# GetColorClass method behavior exactly
 function getColorClass(playerNumber, prefix) {
     // Get the color from the server-provided configuration
     var color = playerNumber === 1 ? playerColors.player1 : playerColors.player2;
@@ -316,33 +292,6 @@ function updateMultiplayerStatus(text, badgeClass) {
     el.className = 'badge ' + badgeClass;
 }
 
-// Copy full game link to clipboard
-function copyGameLink() {
-    const input = document.getElementById('gameLink');
-    input.select();
-    input.setSelectionRange(0, 99999);
-    
-    try {
-        const success = document.execCommand('copy');
-        if (success) {
-            const button = event.target.closest('button');
-            const originalText = button.innerHTML;
-            button.innerHTML = 'Copied!';
-            button.classList.remove('btn-outline-primary');
-            button.classList.add('btn-success');
-            
-            setTimeout(() => {
-                button.innerHTML = originalText;
-                button.classList.remove('btn-success');
-                button.classList.add('btn-outline-primary');
-            }, 2000);
-        }
-    } catch (err) {
-        navigator.clipboard.writeText(input.value).then(() => {
-            alert('Game link copied! Share with a friend to play multiplayer.');
-        });
-    }
-}
 </script>
 
 @functions {

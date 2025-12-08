@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace WebApp.Pages;
-//TODO: add what all the needed fields to fill out for gameconf OR SHOULD IT BE SESSION
 public class NewGame : PageModel
 {
     private readonly IRepository<GameConfiguration> _configRepo;

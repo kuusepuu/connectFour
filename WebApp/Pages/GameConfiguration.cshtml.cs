@@ -74,6 +74,6 @@ public class NewGameConfiguration : PageModel
 
         await _configRepo.SaveAsync(Config);
         
-        return RedirectToPage("./NewGame"); //TODO: maybe send somewhere else
+        return RedirectToPage("./NewGame");
     }
 }

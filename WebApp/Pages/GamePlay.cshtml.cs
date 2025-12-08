@@ -17,12 +17,17 @@ public class GamePlay : PageModel
 
 
     public string GameId { get; set; } = default!;
+    public string GameLink { get; set; } = default!;
     public GameBrain GameBrain { get; set; } = default!;
     public string? ViewMessage { get; set; }
 
     public async Task<IActionResult> OnGetAsync(string id)
     {
         GameId = id;
+
+        // Generate full game link
+        var request = HttpContext.Request;
+        GameLink = $"{request.Scheme}://{request.Host}/GamePlay?id={GameId}";
 
         try
         {

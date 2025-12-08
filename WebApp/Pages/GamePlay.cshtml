@@ -20,8 +20,15 @@
         <button class="btn btn-sm btn-outline-primary" onclick="startMultiplayer()">Start Multiplayer</button>
     </div>
     <div class="game-id">
-        Game ID: <code>@Model.GameId</code>
-        <button class="btn btn-sm btn-outline-primary" onclick="copyGameId()">Share</button>
+        <label>Share Game Link:</label>
+        <div class="input-group">
+            <input type="text" id="gameLink" class="form-control" readonly
+                   value="@Model.GameLink" />
+            <button class="btn btn-outline-primary" type="button" onclick="copyGameLink()">
+                Copy Link
+            </button>
+        </div>
+        <small class="text-muted">Share this link with a friend to play multiplayer</small>
     </div>
     <div id="errorMessage" class="alert alert-danger" style="display: none;"></div>
 </div>
@@ -82,8 +89,8 @@ async function startMultiplayer() {
 
     try {
         await connection.start();
-        const playerName = prompt("Enter your name") || "Player";
-        await connection.invoke("JoinGame", "@Model.GameId", playerName);
+        /*const playerName = prompt("Enter your name") || "Player";*/ // maybe implement later 
+        await connection.invoke("JoinGame", "@Model.GameId");
     } catch (err) {
         console.error(err);
         alert("Connection failed. Refresh page and try again.");
@@ -181,11 +188,32 @@ function updateMultiplayerStatus(text, badgeClass) {
     el.className = 'badge ' + badgeClass;
 }
 
-// Copy game ID to clipboard
-function copyGameId() {
-    navigator.clipboard.writeText('@Model.GameId').then(() => {
-        alert('Game ID copied! Share with a friend to play multiplayer.');
-    });
+// Copy full game link to clipboard
+function copyGameLink() {
+    const input = document.getElementById('gameLink');
+    input.select();
+    input.setSelectionRange(0, 99999);
+    
+    try {
+        const success = document.execCommand('copy');
+        if (success) {
+            const button = event.target.closest('button');
+            const originalText = button.innerHTML;
+            button.innerHTML = 'Copied!';
+            button.classList.remove('btn-outline-primary');
+            button.classList.add('btn-success');
+            
+            setTimeout(() => {
+                button.innerHTML = originalText;
+                button.classList.remove('btn-success');
+                button.classList.add('btn-outline-primary');
+            }, 2000);
+        }
+    } catch (err) {
+        navigator.clipboard.writeText(input.value).then(() => {
+            alert('Game link copied! Share with a friend to play multiplayer.');
+        });
+    }
 }
 </script>
 

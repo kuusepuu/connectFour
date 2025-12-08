@@ -17,18 +17,21 @@
     </div>
     <div class="multiplayer-status">
         <span id="multiplayerStatus" class="badge bg-info">Single Player Mode</span>
-        <button class="btn btn-sm btn-outline-primary" onclick="startMultiplayer()">Start Multiplayer</button>
+        <button id="multiplayerButton" class="btn btn-sm btn-outline-primary" onclick="startMultiplayer()">Enable Multiplayer</button>
     </div>
-    <div class="game-id">
-        <label>Share Game Link:</label>
+    <div id="multiplayerLinkSection" class="game-id" style="display: @(Model.IsMultiplayerEnabled ? "block" : "none");">
+        <label>Share Multiplayer Link:</label>
         <div class="input-group">
             <input type="text" id="gameLink" class="form-control" readonly
-                   value="@Model.GameLink" />
+                   value="@Model.MultiplayerLink" />
             <button class="btn btn-outline-primary" type="button" onclick="copyGameLink()">
                 Copy Link
             </button>
         </div>
         <small class="text-muted">Share this link with a friend to play multiplayer</small>
+    </div>
+    <div id="multiplayerInfo" class="alert alert-info" style="display: @(Model.IsMultiplayerEnabled ? "none" : "block");">
+        This game was loaded from a saved session. Use the "Enable Multiplayer" button to connect to multiplayer mode.
     </div>
     <div id="errorMessage" class="alert alert-danger" style="display: none;"></div>
 </div>
@@ -54,9 +57,28 @@ let connection;
 let isMultiplayer = false;
 let myPlayerNumber = 0;
 
+// Check if this is a multiplayer game (has multiplayer=true in URL)
+function isMultiplayerGame() {
+    const urlParams = new URLSearchParams(window.location.search);
+    return urlParams.get('multiplayer') === 'true';
+}
+
 // Start multiplayer mode
 async function startMultiplayer() {
-    if (connection) return; // already started
+    if (connection) {
+        // If already connected, just update the UI
+        updateMultiplayerStatus('Multiplayer Mode Active!', 'bg-success');
+        const button = document.getElementById('multiplayerButton');
+        if (button) {
+            button.style.display = 'none';
+        }
+        const linkSection = document.getElementById('multiplayerLinkSection');
+        if (linkSection) {
+            linkSection.style.display = 'block';
+        }
+        return;
+    }
+    
     isMultiplayer = true;
     updateMultiplayerStatus('Connecting...', 'bg-warning');
 
@@ -71,6 +93,24 @@ async function startMultiplayer() {
         myPlayerNumber = data.playerNumber || 0;
         updateMultiplayerStatus('Multiplayer Mode Active!', 'bg-success');
         setCurrentPlayer(data.currentPlayer);
+        
+        // Hide the multiplayer button once connected
+        const button = document.getElementById('multiplayerButton');
+        if (button) {
+            button.style.display = 'none';
+        }
+        
+        // Show the multiplayer link section
+        const linkSection = document.getElementById('multiplayerLinkSection');
+        if (linkSection) {
+            linkSection.style.display = 'block';
+        }
+        
+        // Hide the info message
+        const infoSection = document.getElementById('multiplayerInfo');
+        if (infoSection) {
+            infoSection.style.display = 'none';
+        }
     });
 
     connection.on("GameStateChanged", (gameState) => {
@@ -83,21 +123,89 @@ async function startMultiplayer() {
         alert(message);
     });
 
+    connection.on("GameReady", (data) => {
+        // Show a toast or alert when game is ready
+        const message = data.message || "Game is ready to play!";
+        const el = document.getElementById('errorMessage');
+        el.textContent = message;
+        el.className = 'alert alert-success';
+        el.style.display = 'block';
+        setTimeout(() => el.style.display = 'none', 3000);
+    });
+
+    connection.on("MultiplayerEnabled", (data) => {
+        // Show the multiplayer link section when multiplayer is enabled
+        const linkSection = document.getElementById('multiplayerLinkSection');
+        if (linkSection) {
+            linkSection.style.display = 'block';
+        }
+        
+        // Update the status message
+        updateMultiplayerStatus('Multiplayer Mode Active!', 'bg-success');
+    });
+
     connection.on("Error", (msg) => {
         showError(msg);
+        // Reset connection state on error
+        connection = null;
+        isMultiplayer = false;
+        updateMultiplayerStatus('Single Player Mode', 'bg-info');
+    });
+
+    connection.onclose(async () => {
+        // Handle connection closure
+        connection = null;
+        isMultiplayer = false;
+        updateMultiplayerStatus('Single Player Mode', 'bg-info');
+        
+        // Show the info message again
+        const infoSection = document.getElementById('multiplayerInfo');
+        if (infoSection) {
+            infoSection.style.display = 'block';
+        }
+        
+        // Show the multiplayer button again
+        const button = document.getElementById('multiplayerButton');
+        if (button) {
+            button.style.display = 'inline-block';
+            button.disabled = false;
+            button.textContent = 'Enable Multiplayer';
+        }
     });
 
     try {
         await connection.start();
-        /*const playerName = prompt("Enter your name") || "Player";*/ // maybe implement later 
         await connection.invoke("JoinGame", "@Model.GameId");
     } catch (err) {
         console.error(err);
-        alert("Connection failed. Refresh page and try again.");
+        showError("Connection failed. Please try again.");
+        connection = null;
         isMultiplayer = false;
         updateMultiplayerStatus('Single Player Mode', 'bg-info');
     }
 }
+
+// Add a helper function to check if multiplayer is already enabled
+function isMultiplayerAlreadyEnabled() {
+    return @(Model.IsMultiplayerEnabled.ToString().ToLower());
+}
+
+// Auto-start multiplayer if multiplayer=true is in URL or if already enabled
+document.addEventListener('DOMContentLoaded', function() {
+    // If multiplayer was already enabled (from saved game with multiplayer=true), auto-connect
+    if (isMultiplayerAlreadyEnabled()) {
+        startMultiplayer();
+    } else if (isMultiplayerGame()) {
+        // Auto-start multiplayer for shared links
+        startMultiplayer();
+    } else {
+        // Show info message for saved games
+        const infoSection = document.getElementById('multiplayerInfo');
+        if (infoSection) {
+            infoSection.style.display = 'block';
+        }
+    }
+});
 
 // Handle a player dropping a piece
 async function drop(column) {

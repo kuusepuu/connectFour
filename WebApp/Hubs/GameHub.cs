@@ -10,6 +10,8 @@ public class GameHub : Hub
     private readonly IRepository<GameSession> _sessionRepo;
     private static readonly ConcurrentDictionary<string, List<string>> _gamePlayers
         = new();
+    private static readonly ConcurrentDictionary<string, bool> _multiplayerEnabled
+        = new();
 
     public GameHub(IRepository<GameSession> sessionRepo)
     {
@@ -33,8 +35,9 @@ public class GameHub : Hub
 
         lock (players)
         {
-            if (!players.Contains(Context.ConnectionId))
-                players.Add(Context.ConnectionId);
+            // Remove any existing connection for this client (reconnection scenario)
+            players.RemoveAll(id => id == Context.ConnectionId);
+            players.Add(Context.ConnectionId);
 
             playerNumber = players.IndexOf(Context.ConnectionId) + 1;
         }
@@ -43,6 +46,16 @@ public class GameHub : Hub
         {
             await Clients.Caller.SendAsync("Error", "Game is full");
             return;
+        }
+
+        // Mark multiplayer as enabled when first player joins
+        _multiplayerEnabled[gameId] = true;
+
+        // Ensure game is properly initialized
+        if (session.CurrentPlayer == 0)
+        {
+            session.CurrentPlayer = 1; // Start with player 1
+            await _sessionRepo.SaveAsync(session);
         }
 
         await Clients.Caller.SendAsync("GameJoined", new
@@ -55,6 +68,46 @@ public class GameHub : Hub
         });
 
         await Clients.Group(gameId).SendAsync("PlayerJoined", playerNumber);
+        
+        // Notify when game is ready to start
+        if (playerNumber == 2)
+        {
+            await Clients.Group(gameId).SendAsync("GameReady", new
+            {
+                message = "Game is ready! Player 2 has joined. " +
+                         (session.CurrentPlayer == 1 ? "Player 1's turn." : "Player 2's turn.")
+            });
+        }
+        
+        // Notify that multiplayer is now enabled
+        await Clients.Group(gameId).SendAsync("MultiplayerEnabled", new
+        {
+            message = "Multiplayer mode is now active!"
+        });
+    }
+
+    public override async Task OnDisconnectedAsync(Exception? exception)
+    {
+        // Clean up when a client disconnects
+        foreach (var gameId in _gamePlayers.Keys)
+        {
+            if (_gamePlayers.TryGetValue(gameId, out var players))
+            {
+                lock (players)
+                {
+                    players.RemoveAll(id => id == Context.ConnectionId);
+                    
+                    // If no players left, mark multiplayer as disabled
+                    if (players.Count == 0)
+                    {
+                        _multiplayerEnabled.TryRemove(gameId, out _);
+                        _gamePlayers.TryRemove(gameId, out _);
+                    }
+                }
+            }
+        }
+
+        await base.OnDisconnectedAsync(exception);
     }
 
     // Make a move

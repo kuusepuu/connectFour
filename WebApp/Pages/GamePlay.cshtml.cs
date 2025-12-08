@@ -18,6 +18,8 @@ public class GamePlay : PageModel
 
     public string GameId { get; set; } = default!;
     public string GameLink { get; set; } = default!;
+    public string MultiplayerLink { get; set; } = default!;
+    public bool IsMultiplayerEnabled { get; set; } = false;
     public GameBrain GameBrain { get; set; } = default!;
     public string? ViewMessage { get; set; }
 
@@ -28,6 +30,11 @@ public class GamePlay : PageModel
         // Generate full game link
         var request = HttpContext.Request;
         GameLink = $"{request.Scheme}://{request.Host}/GamePlay?id={GameId}";
+        MultiplayerLink = $"{request.Scheme}://{request.Host}/GamePlay?id={GameId}&multiplayer=true";
+        
+        // Check if multiplayer parameter is present in URL
+        var multiplayerParam = request.Query["multiplayer"];
+        IsMultiplayerEnabled = multiplayerParam == "true";
 
         try
         {

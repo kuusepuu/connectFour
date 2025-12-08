@@ -178,6 +178,7 @@ public class SessionRepositoryEF : IRepository<GameSession>
     }
 
 
+    //TODO: should probably change it to accept string name aswell, would make it more usefull
     public async Task<string> SaveNewAsync(GameSession data)
     {
         try

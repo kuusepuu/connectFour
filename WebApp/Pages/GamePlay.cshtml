@@ -54,6 +54,10 @@
     }
 </table>
 
+<div class="game-controls text-left mb-3 w-10">
+    <button id="saveNewBtn" class="btn btn-outline-primary" onclick="saveNewGame()">Save New</button>
+</div>
+
 <script src="~/lib/signalr/signalr.js"></script>
 <script>
 let connection;
@@ -81,6 +85,12 @@ async function startMultiplayer() {
         }
         return;
     }
+
+    //maybe, maybe not
+    /*// Update URL to include multiplayer=true parameter
+    const url = new URL(window.location.href);
+    url.searchParams.set('multiplayer', 'true');
+    history.pushState({}, '', url.toString());*/
     
     isMultiplayer = true;
     updateMultiplayerStatus('Connecting...', 'bg-warning');
@@ -177,18 +187,9 @@ async function startMultiplayer() {
     }
 }
 
-// Add a helper function to check if multiplayer is already enabled
-function isMultiplayerAlreadyEnabled() {
-    return @(Model.IsMultiplayerEnabled.ToString().ToLower());
-}
-
-// Auto-start multiplayer if multiplayer=true is in URL or if already enabled
+// Auto-start multiplayer if multiplayer=true is in URL
 document.addEventListener('DOMContentLoaded', function() {
-    // If multiplayer was already enabled (from saved game with multiplayer=true), auto-connect
-    if (isMultiplayerAlreadyEnabled()) {
-        startMultiplayer();
-    } else if (isMultiplayerGame()) {
-        // Auto-start multiplayer for shared links
+    if (isMultiplayerGame()) {
         startMultiplayer();
     }
 });
@@ -290,6 +291,29 @@ function updateMultiplayerStatus(text, badgeClass) {
     const el = document.getElementById('multiplayerStatus');
     el.textContent = text;
     el.className = 'badge ' + badgeClass;
+}
+
+async function saveNewGame() {
+    const newName = prompt("Enter a name for the new save:");
+    if (!newName || !newName.trim()) {
+        alert("Please enter a valid name");
+        return;
+    }
+
+    try {
+        const response = await fetch(`?handler=SaveNew&id=@Model.GameId&name=${encodeURIComponent(newName.trim())}`, {
+            method: 'POST'
+        });
+
+        if (response.ok) {
+            alert("Game saved as new!");
+        } else {
+            alert("Failed to save new game");
+        }
+    } catch (err) {
+        console.error(err);
+        alert("Network error while saving");
+    }
 }
 
 </script>

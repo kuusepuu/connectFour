@@ -4,6 +4,15 @@
 
 <h2 class="text-center">Game Board</h2>
 
+@* Pass color configuration to JavaScript *@
+<script>
+    // Color configuration from server
+    const playerColors = {
+        player1: '@Model.GameBrain.GetConfig().Player1Color.ToString().ToLower()',
+        player2: '@Model.GameBrain.GetConfig().Player2Color.ToString().ToLower()'
+    };
+</script>
+
 @if (!string.IsNullOrEmpty(Model.ViewMessage))
 {
     <div class="alert alert-info text-center">
@@ -272,13 +281,24 @@ function getSymbol(value) {
 }
 
 function getCssClass(value) {
+    // Get color classes based on the game configuration
+    // This matches the C# GetColorClass method behavior
     switch(value) {
-        case 1: return 'p1 p1-red';
-        case 2: return 'p2 p2-yellow';
-        case 3: return 'win1 p1-red';
-        case 4: return 'win2 p2-yellow';
+        case 1: return 'p1 ' + getColorClass(1, 'p');
+        case 2: return 'p2 ' + getColorClass(2, 'p');
+        case 3: return 'win1 ' + getColorClass(1, 'win');
+        case 4: return 'win2 ' + getColorClass(2, 'win');
         default: return '';
     }
+}
+
+// Helper function to get color class based on player number and prefix
+// This matches the C# GetColorClass method behavior exactly
+function getColorClass(playerNumber, prefix) {
+    // Get the color from the server-provided configuration
+    var color = playerNumber === 1 ? playerColors.player1 : playerColors.player2;
+    
+    return prefix + playerNumber + '-' + color;
 }
 
 // Display error messages
@@ -336,16 +356,17 @@ function copyGameLink() {
     };
 
     string GetCssClass(ECellState value) => value switch {
-        ECellState.Player1 => "p1 " + GetPlayerColorClass(1),
-        ECellState.Player2 => "p2 " + GetPlayerColorClass(2),
-        ECellState.Player1Wins => "win1 " + GetPlayerColorClass(1),
-        ECellState.Player2Wins => "win2 " + GetPlayerColorClass(2),
+        ECellState.Player1 => "p1 " + GetColorClass(1, "p"),
+        ECellState.Player2 => "p2 " + GetColorClass(2, "p"),
+        ECellState.Player1Wins => "win1 " + GetColorClass(1, "win"),
+        ECellState.Player2Wins => "win2 " + GetColorClass(2, "win"),
         _ => ""
     };
     
-    string GetPlayerColorClass(int playerNumber) {
+    string GetColorClass(int playerNumber, string prefix) {
         var config = Model.GameBrain.GetConfig();
         var color = playerNumber == 1 ? config.Player1Color : config.Player2Color;
-        return $"p{playerNumber}-{color.ToString().ToLower()}";
+        return $"{prefix}{playerNumber}-{color.ToString().ToLower()}";
     }
+
 }

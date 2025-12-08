@@ -51,8 +51,8 @@ body {
 }
 
 /* Piece colors */
-.p1 { color: red; }
-.p2 { color: blue; }
+.p1-red { color: red; }
+.p2-red { color: red; }
 .p1-yellow { color: goldenrod; }
 .p2-yellow { color: goldenrod; }
 .p1-green { color: green; }
@@ -65,8 +65,8 @@ body {
 .p2-blue { color: blue; }
 
 /* Winning highlight */
-.win1 { background-color: rgba(255, 0, 0, 0.3); color: red; }
-.win2 { background-color: rgba(0, 0, 255, 0.3); color: blue; }
+.win1-red { background-color: rgba(255, 0, 0, 0.3); color: red; }
+.win2-red { background-color: rgba(255, 0, 0, 0.3); color: red; }
 .win1-yellow { background-color: rgba(255, 215, 0, 0.3); color: goldenrod; }
 .win2-yellow { background-color: rgba(255, 215, 0, 0.3); color: goldenrod; }
 .win1-green { background-color: rgba(0, 128, 0, 0.3); color: green; }

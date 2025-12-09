@@ -23,6 +23,10 @@ namespace MenuSystem
                 return "";
             });
 
+            _menu.AddMenuItem("", () => 
+                ShowPlayerTypeMenu(t => _config.P1Type = t)
+            );
+
             // --- Player 2 ---
             _menu.AddMenuItem("", () =>
             {
@@ -31,7 +35,11 @@ namespace MenuSystem
                 RefreshMenu();
                 return "";
             });
-
+            
+            _menu.AddMenuItem("", () => 
+                ShowPlayerTypeMenu(t => _config.P2Type = t)
+            );
+            
             RefreshMenu();
         }
 
@@ -42,8 +50,31 @@ namespace MenuSystem
 
         public void RefreshMenu()
         {
-            _menu.UpdateMenuItem(0, $"Player 1: {_config.Player1Color}/{_config.P1Type}");
-            _menu.UpdateMenuItem(1, $"Player 2: {_config.Player2Color}/{_config.P2Type}");
+            _menu.UpdateMenuItem(0, $"Player 1: {_config.Player1Color}");
+            _menu.UpdateMenuItem(1, $"Player 1: {_config.P1Type}");
+            _menu.UpdateMenuItem(2, $"Player 2: {_config.Player2Color}");
+            _menu.UpdateMenuItem(3, $"Player 2: {_config.P2Type}");
+            
+        }
+        
+        private string ShowPlayerTypeMenu(Action<EPlayerType> setPlayerType)
+        {
+            var list = Enum.GetNames(typeof(EPlayerType)).ToList();
+            var typeMenu = new Menu("Type Menu", EMenuLevel.Deep);
+
+            foreach (var type in list)
+            {
+                typeMenu.AddMenuItem(type, () =>
+                {
+                    var parsed = (EPlayerType)Enum.Parse(typeof(EPlayerType), type);
+                    setPlayerType(parsed);
+                    OnValueChanged?.Invoke();
+                    RefreshMenu();
+                    return "BACK";
+                });
+            }
+
+            return typeMenu.Run();
         }
     }
 }

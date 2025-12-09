@@ -45,8 +45,13 @@ public class NewGame : PageModel
         var session = new GameSession(conf);
         await _sessionRepo.SaveAsync(session);
         
+        // Use SourceFileName for JSON repos, Id for EF repos
+        string redirectId = !string.IsNullOrEmpty(session.SourceFileName)
+            ? session.SourceFileName
+            : session.Id.ToString();
+        
         // redirect to gameplay
-        return RedirectToPage("./GamePlay", new { id = session.Id });
+        return RedirectToPage("./GamePlay", new { id = redirectId });
     }
     
     public async Task<IActionResult> OnPostDeleteAsync(string id)

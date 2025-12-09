@@ -16,8 +16,9 @@ public interface IRepository<TData>
     // crud
     string Save(TData data);
     Task<string> SaveAsync(TData data);
-    string SaveNew(TData data);
-    Task<string> SaveNewAsync(TData data);
+    //name parameter only for session
+    string SaveNew(TData data, string? name = null);
+    Task<string> SaveNewAsync(TData data, string? name = null);
     TData Load(string id);
     Task<TData> LoadAsync(string id);
     void Delete(string id);

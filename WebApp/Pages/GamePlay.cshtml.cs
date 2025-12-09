@@ -99,23 +99,8 @@ public class GamePlay : PageModel
         {
             var session = await _sessionRepo.LoadAsync(id);
             
-            //TODO: doing it like this right now for safety
-            //but think of a better method for future for saving names
-            //sub optimal
-            var newSession = new GameSession()
-            {
-                Name = name + " " + session.Name,
-                SerializedBoard = session.SerializedBoard,
-                CurrentPlayer = session.CurrentPlayer,
-                IsFinished = session.IsFinished,
-                MoveCount = session.MoveCount,
-                Winner = session.Winner,
-                Config = session.Config,
-                Board = session.Board
-            };
-            
             // Save as new game
-            await _sessionRepo.SaveNewAsync(newSession);
+            await _sessionRepo.SaveNewAsync(session, name);
         
             return new JsonResult(new { success = true});
         }

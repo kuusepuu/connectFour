@@ -59,14 +59,9 @@ namespace ConsoleApp
                                 Console.Write("Enter a name for the new save: ");
                                 newName = Console.ReadLine()?.Trim();
                             } while (string.IsNullOrWhiteSpace(newName));
-
-                            var originalName = Brain.GetSession().Name;
                             
-                            Brain.GetSession().Name = $"{newName}_{Brain.GetSession().Name}";
-
                             // Create the new snapshot
-                            _sessionRepo.SaveNew(Brain.GetSession());
-                            Brain.GetSession().Name = originalName;
+                            _sessionRepo.SaveNew(Brain.GetSession(), newName);
                             Console.WriteLine("Game saved as new!");
                             Console.ReadKey(true);
                             break;

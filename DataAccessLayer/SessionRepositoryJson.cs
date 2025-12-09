@@ -40,9 +40,9 @@ public class SessionRepositoryJson : IRepository<GameSession>
         return SaveInternal(session, forceNew: false);
     }
 
-    public string SaveNew(GameSession session)
+    public string SaveNew(GameSession session, string? name = null)
     {
-        return SaveInternal(session, forceNew: true);
+        return SaveInternal(session, forceNew: true, name);
     }
 
     public Task<string> SaveAsync(GameSession session)
@@ -50,18 +50,18 @@ public class SessionRepositoryJson : IRepository<GameSession>
         return SaveInternalAsync(session, forceNew: false);
     }
 
-    public Task<string> SaveNewAsync(GameSession session)
+    public Task<string> SaveNewAsync(GameSession session, string? name = null)
     {
-        return SaveInternalAsync(session, forceNew: true);
+        return SaveInternalAsync(session, forceNew: true, name);
     }
 
 
-    private string SaveInternal(GameSession session, bool forceNew)
+    private string SaveInternal(GameSession session, bool forceNew, string? name = null)
     {
         var dir = GetDirectory();
         Directory.CreateDirectory(dir);
 
-        string fileName = GetFileName(session, forceNew);
+        string fileName = GetFileName(session, forceNew, name);
         var fullPath = Path.Combine(dir, fileName);
         var tempPath = fullPath + ".tmp";
 
@@ -75,12 +75,12 @@ public class SessionRepositoryJson : IRepository<GameSession>
     }
 
 
-    private async Task<string> SaveInternalAsync(GameSession session, bool forceNew)
+    private async Task<string> SaveInternalAsync(GameSession session, bool forceNew, string? name = null)
     {
         var dir = GetDirectory();
         Directory.CreateDirectory(dir); // sync only
 
-        string fileName = GetFileName(session, forceNew);
+        string fileName = GetFileName(session, forceNew, name);
         var fullPath = Path.Combine(dir, fileName);
         var tempPath = fullPath + ".tmp";
 
@@ -94,7 +94,7 @@ public class SessionRepositoryJson : IRepository<GameSession>
     }
 
 
-    private string GetFileName(GameSession session, bool forceNew)
+    private string GetFileName(GameSession session, bool forceNew, string? name = null)
     {
         if (!forceNew && !string.IsNullOrEmpty(session.SourceFileName))
         {
@@ -103,6 +103,8 @@ public class SessionRepositoryJson : IRepository<GameSession>
                 ? session.SourceFileName
                 : session.SourceFileName + ".json";
         }
+        
+        session.Name = name != null ? name + " " + session.Name : session.Name;
 
         // New filename
         var safeName = string.Concat(session.Name.Split(Path.GetInvalidFileNameChars()));

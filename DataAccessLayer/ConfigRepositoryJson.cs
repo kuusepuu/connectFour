@@ -42,7 +42,7 @@ public class ConfigRepositoryJson : IRepository<GameConfiguration>
         return SaveInternal(config, false);
     }
 
-    public string SaveNew(GameConfiguration config)
+    public string SaveNew(GameConfiguration config, string? name = null)
     {
         return SaveInternal(config, true);
     }
@@ -53,7 +53,8 @@ public class ConfigRepositoryJson : IRepository<GameConfiguration>
         return SaveInternalAsync(config, forceNewFile: false);
     }
 
-    public Task<string> SaveNewAsync(GameConfiguration config)
+    //name parameter only to satisfy interface
+    public Task<string> SaveNewAsync(GameConfiguration config, string? name = null)
     {
         return SaveInternalAsync(config, forceNewFile: true);
     }

@@ -95,11 +95,11 @@ public class SessionRepositoryEF : IRepository<GameSession>
         }
     }
 
-    public string SaveNew(GameSession data)
+    public string SaveNew(GameSession data, string? name = null)
     {
         var newSession = new GameSession()
         {
-            Name = data.Name,
+            Name = name != null ? name + " " + data.Name : data.Name,
             SerializedBoard = data.SerializedBoard,
             CurrentPlayer = data.CurrentPlayer,
             IsFinished = data.IsFinished,
@@ -177,15 +177,14 @@ public class SessionRepositoryEF : IRepository<GameSession>
         }
     }
 
-
-    //TODO: should probably change it to accept string name aswell, would make it more usefull
-    public async Task<string> SaveNewAsync(GameSession data)
+    
+    public async Task<string> SaveNewAsync(GameSession data, string? name = null)
     {
         try
         {
             var newSession = new GameSession()
             {
-                Name = data.Name,
+                Name = name != null ? name + " " + data.Name : data.Name,
                 SerializedBoard = data.SerializedBoard,
                 CurrentPlayer = data.CurrentPlayer,
                 IsFinished = data.IsFinished,

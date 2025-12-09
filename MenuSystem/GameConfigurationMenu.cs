@@ -62,6 +62,7 @@ namespace MenuSystem
                     {
                         var loaded = configRepo.Load(configItem.id);
                         config.CopyFrom(loaded);
+                        //TODO this could become a problem, make id include json in data access layer
                         config.SourceFileName = configItem.id + ".json";
 
                         boardMenu.RefreshMenu();

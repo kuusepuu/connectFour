@@ -140,7 +140,7 @@ public class ConfigRepositoryEF: IRepository<GameConfiguration>
         return data.Id.ToString();
     }
 
-    public string SaveNew(GameConfiguration data)
+    public string SaveNew(GameConfiguration data, string? name = null)
     {
         if (HandleDuplicateHashCheck(data, true))
         {
@@ -167,7 +167,8 @@ public class ConfigRepositoryEF: IRepository<GameConfiguration>
         return newConfig.Id.ToString();
     }
     
-    public async Task<string> SaveNewAsync(GameConfiguration data)
+    //name parameter only to satisfy interface
+    public async Task<string> SaveNewAsync(GameConfiguration data, string? name = null)
     {
         // Check for duplicates first
         if (await HandleDuplicateHashCheckAsync(data, true))

@@ -54,8 +54,14 @@
     }
 </table>
 
-<div class="game-controls text-left mb-3 w-10">
-    <button id="saveNewBtn" class="btn btn-outline-primary" onclick="saveNewGame()">Save New</button>
+<div class="game-controls text-center mb-3">
+    <label class="mb-1">Make a snapshot of the current state</label>
+    <br/>
+    <button id="saveNewBtn" class="btn btn-outline-primary w-25" onclick="saveNewGame()">Save New</button>
+</div>
+
+<div class="text-center mb-3">
+    <a asp-page="/Index" class="btn btn-outline-danger w-25">Exit</a>
 </div>
 
 <script src="~/lib/signalr/signalr.js"></script>

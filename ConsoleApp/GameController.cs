@@ -43,11 +43,10 @@ namespace ConsoleApp
                     int currentPlayer = Brain.IsNextPlayer1() ? 1 : 2;
                     
                     // Determine AI depth based on which player is currently AI
-                    int aiDepth = Brain.IsNextPlayer1() ?
-                                  (config.P1Type == EPlayerType.AiEasy ? 3 :
-                                   config.P1Type == EPlayerType.AiNormal ? 5 : 7) :
-                                  (config.P2Type == EPlayerType.AiEasy ? 3 :
-                                   config.P2Type == EPlayerType.AiNormal ? 5 : 7);
+                    int aiDepth = Brain.IsNextPlayer1() 
+                        ? config.P1Type.GetAiDepth()
+                        : config.P2Type.GetAiDepth();
+                        
                     
                     // Get AI's best move
                     int aiColumn = _aiLogic.GetBestMove(board, config, currentPlayer, aiDepth);

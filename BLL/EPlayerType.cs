@@ -3,5 +3,7 @@ namespace BLL;
 public enum EPlayerType
 {
     Human,
-    Ai
+    AiEasy = 3,
+    AiNormal = 5,
+    AiHard = 7
 }

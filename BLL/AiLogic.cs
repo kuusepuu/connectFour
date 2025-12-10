@@ -1,668 +1,286 @@
-using System.Numerics;
+using System;
+using System.Collections.Generic;
+using System.Linq;
 
-namespace BLL;
-
-public class AiLogic
+namespace BLL
 {
-    private const int WIN_SCORE = 1000000;
-    private const int LOSE_SCORE = -1000000;
-    private const int DRAW_SCORE = 0;
-
-    // Zobrist hashing for transposition table
-    private readonly ulong[] _zobristTable;
-    private readonly Dictionary<ulong, (int score, int depth, NodeType nodeType)> _transpositionTable = new();
-    private ulong _currentHash;
-
-    // Killer moves for move ordering (two per depth)
-    private readonly int[,] _killerMoves = new int[100, 2];
-
-    // Current board dimensions for proper hash calculation
-    private int _currentWidth = 7;
-    private int _currentHeight = 6;
-
-    // History heuristic for move ordering
-    private readonly int[,] _historyTable;
-
-    // Node type enumeration for transposition table
-    private enum NodeType
+    public class AiLogic
     {
-        Exact,
-        LowerBound,
-        UpperBound
-    }
+        private const int WIN_SCORE = 1000000;
+        private const int LOSE_SCORE = -1000000;
+        private const int DRAW_SCORE = 0;
 
-    // Center column preference
-    private int GetCenterColumn(GameConfiguration config) => config.BoardWidth / 2;
-
-    // Time management
-    private DateTime _searchStartTime;
-    private int _maxSearchTime = 10000;
-
-    /// <summary>
-    /// Initializes a new instance of AiLogic with the given board dimensions
-    /// </summary>
-    /// <param name="maxWidth">Maximum board width</param>
-    /// <param name="maxHeight">Maximum board height</param>
-    public AiLogic(int maxWidth = 20, int maxHeight = 20)
-    {
-        // Allocate space for both players: [0..maxWidth*maxHeight-1] for Player1, [maxWidth*maxHeight..2*maxWidth*maxHeight-1] for Player2
-        _zobristTable = new ulong[maxWidth * maxHeight * 2];
-        _historyTable = new int[maxWidth, maxHeight];
-        InitializeZobristTable();
-        _currentHash = 0;
-    }
-
-    /// <summary>
-    /// Initializes the Zobrist hash table with random values
-    /// </summary>
-    private void InitializeZobristTable()
-    {
-        var random = new Random(42); // Fixed seed for deterministic hashing
-        for (int i = 0; i < _zobristTable.Length; i++)
+        private static readonly (int dx, int dy)[] Directions = new (int, int)[]
         {
-            _zobristTable[i] = (ulong)random.NextInt64();
-        }
-    }
+            (1, 0),   // Horizontal
+            (0, 1),   // Vertical
+            (1, 1),   // Diagonal down-right
+            (1, -1)   // Diagonal up-right
+        };
 
-    /// <summary>
-    /// Gets the best move for the current player using minimax with alpha-beta pruning
-    /// </summary>
-    /// <param name="board">The current game board</param>
-    /// <param name="config">Game configuration</param>
-    /// <param name="player">The player to get move for (1 or 2)</param>
-    /// <param name="maxDepth">Search depth for minimax</param>
-    /// <returns>The column index of the best move</returns>
-    public int GetBestMove(ECellState[,] board, GameConfiguration config, int player, int maxDepth = 7)
-    {
-        // Update current dimensions for proper hash calculation
-        _currentWidth = config.BoardWidth;
-        _currentHeight = config.BoardHeight;
-
-        _searchStartTime = DateTime.Now;
-        _transpositionTable.Clear();
-        Array.Clear(_killerMoves, 0, _killerMoves.Length);
-        Array.Clear(_historyTable, 0, _historyTable.Length);
-        _currentHash = ComputeHash(board, player);
-
-        // Check if board is full before attempting to find moves
-        if (IsBoardFull(board, config))
-            return -1;
-
-        int bestColumn = -1;
-        int alpha = int.MinValue;
-        int beta = int.MaxValue;
-
-        // Iterative deepening
-        for (int depth = 1; depth <= maxDepth; depth++)
+        public int GetBestMove(ECellState[,] board, GameConfiguration config, int player, int maxDepth = 6)
         {
-            int bestScore = player == 1 ? int.MinValue : int.MaxValue;
-            int currentBestColumn = bestColumn != -1 ? bestColumn : GetCenterColumn(config);
+            var validMoves = GetValidMoves(board, config);
+            if (validMoves.Count == 0)
+                return -1;
 
-            // Try moves in order of preference
-            var orderedColumns = GetOrderedColumns(board, config, -1, -1, player);
-
-            foreach (int col in orderedColumns)
+            // 1. Immediate winning move
+            foreach (var move in validMoves)
             {
-                if (!IsColumnAvailable(board, col)) continue;
-
-                int row = GetNextEmptyRow(board, config, col);
-                if (row == -1) continue; // Skip if column is full
-
-                board[col, row] = player == 1 ? ECellState.Player1 : ECellState.Player2;
-
-                int score = Minimax(board, config, depth - 1, 3 - player, player, alpha, beta, col, row);
-
-                board[col, row] = ECellState.Empty;
-
-                // Update best move
-                if (player == 1)
-                {
-                    if (score > bestScore)
-                    {
-                        bestScore = score;
-                        currentBestColumn = col;
-                        alpha = Math.Max(alpha, score);
-                    }
-                }
-                else
-                {
-                    if (score < bestScore)
-                    {
-                        bestScore = score;
-                        currentBestColumn = col;
-                        beta = Math.Min(beta, score);
-                    }
-                }
-
-                // Time check
-                if ((DateTime.Now - _searchStartTime).TotalMilliseconds > _maxSearchTime)
-                    break;
+                var newBoard = MakeMove(board, config, move, player);
+                if (CheckWinner(newBoard, config) == (player == 1 ? ECellState.Player1Wins : ECellState.Player2Wins))
+                    return move;
             }
 
-            bestColumn = currentBestColumn;
+            // 2. Block opponent's immediate winning move
+            int opponent = GetOpponent(player);
+            foreach (var move in validMoves)
+            {
+                var newBoard = MakeMove(board, config, move, opponent);
+                if (CheckWinner(newBoard, config) == (opponent == 1 ? ECellState.Player1Wins : ECellState.Player2Wins))
+                    return move;
+            }
 
-            // Time check
-            if ((DateTime.Now - _searchStartTime).TotalMilliseconds > _maxSearchTime)
-                break;
+            // 3. Check fork opportunities
+            int forkMove = FindForkMove(board, config, player);
+            if (forkMove != -1)
+                return forkMove;
+
+            // Adaptive depth
+            int adaptiveDepth = GetAdaptiveDepth(board, config, maxDepth);
+
+            // Move ordering
+            validMoves.Sort((a, b) => Math.Abs(a - config.BoardWidth / 2).CompareTo(Math.Abs(b - config.BoardWidth / 2)));
+
+            int bestMove = validMoves[0];
+            int bestScore = int.MinValue;
+
+            foreach (var move in validMoves)
+            {
+                var newBoard = MakeMove(board, config, move, player);
+                int score = Minimax(newBoard, config, opponent, adaptiveDepth - 1, false, int.MinValue, int.MaxValue, player);
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    bestMove = move;
+                }
+            }
+
+            return bestMove;
         }
 
-        return bestColumn;
-    }
-
-    /// <summary>
-    /// Minimax algorithm with alpha-beta pruning
-    /// </summary>
-    /// <param name="board">Current board state</param>
-    /// <param name="config">Game configuration</param>
-    /// <param name="depth">Remaining search depth</param>
-    /// <param name="currentPlayer">Current player to move (1 or 2)</param>
-    /// <param name="maximizingPlayer">Player who is maximizing (1 or 2)</param>
-    /// <param name="alpha">Alpha value for pruning</param>
-    /// <param name="beta">Beta value for pruning</param>
-    /// <param name="lastCol">Last column played (for optimization)</param>
-    /// <param name="lastRow">Last row played (for optimization)</param>
-    /// <returns>Evaluation score of the position</returns>
-    private int Minimax(ECellState[,] board, GameConfiguration config, int depth, int currentPlayer,
-        int maximizingPlayer, int alpha, int beta, int lastCol, int lastRow)
-    {
-        // Time check
-        if ((DateTime.Now - _searchStartTime).TotalMilliseconds > _maxSearchTime)
-            return EvaluateBoard(board, config, maximizingPlayer, lastCol, lastRow);
-
-        // Check transposition table
-        ulong hash = ComputeHash(board, currentPlayer);
-        if (_transpositionTable.TryGetValue(hash, out var ttEntry) && ttEntry.depth >= depth)
-            return ttEntry.score;
-
-        // Check for terminal states
-        var winner = CheckWinner(board, config, lastCol, lastRow);
-        if (winner == maximizingPlayer)
-            return WIN_SCORE;
-        if (winner != 0 && winner != maximizingPlayer)
-            return LOSE_SCORE;
-        if (IsBoardFull(board, config))
-            return DRAW_SCORE;
-        if (depth == 0)
-            return EvaluateBoard(board, config, maximizingPlayer, lastCol, lastRow);
-
-        // Derive maximizing state from current player
-        bool isMaximizing = currentPlayer == maximizingPlayer;
-        int bestScore = isMaximizing ? int.MinValue : int.MaxValue;
-        int bestColumn = -1;
-
-        // Try moves in order of preference
-        var orderedColumns = GetOrderedColumns(board, config, lastCol, lastRow, currentPlayer);
-
-        foreach (int col in orderedColumns)
+        private int FindForkMove(ECellState[,] board, GameConfiguration config, int player)
         {
-            if (!IsColumnAvailable(board, col)) continue;
+            var validMoves = GetValidMoves(board, config);
+            foreach (var move in validMoves)
+            {
+                var newBoard = MakeMove(board, config, move, player);
+                int threats = CountWinningOpportunities(newBoard, config, player);
+                if (threats >= 2) // Fork: creates 2+ threats
+                    return move;
+            }
+            return -1;
+        }
 
-            int row = GetNextEmptyRow(board, config, col);
-            if (row == -1) continue; // Safety check
+        private int CountWinningOpportunities(ECellState[,] board, GameConfiguration config, int player)
+        {
+            int count = 0;
+            var validMoves = GetValidMoves(board, config);
+            foreach (var move in validMoves)
+            {
+                var tempBoard = MakeMove(board, config, move, player);
+                var winner = CheckWinner(tempBoard, config);
+                if (winner == (player == 1 ? ECellState.Player1Wins : ECellState.Player2Wins))
+                    count++;
+            }
+            return count;
+        }
+        
+        //TODO: make actually adaptive
+        private int GetAdaptiveDepth(ECellState[,] board, GameConfiguration config, int maxDepth)
+        {
+            int totalCells = config.BoardWidth * config.BoardHeight;
+            int filled = 0;
+            foreach (var cell in board)
+                if (cell != ECellState.Empty) filled++;
 
-            // Save current hash
-            ulong oldHash = _currentHash;
+            double fillRatio = filled / (double)totalCells;
 
-            // Make move and update hash
-            board[col, row] = currentPlayer == 1 ? ECellState.Player1 : ECellState.Player2;
-            _currentHash = UpdateHashIncremental(_currentHash, col, row, currentPlayer, true, config);
+            if (config.BoardWidth * config.BoardHeight > 100)
+            {
+                if (fillRatio < 0.2) return Math.Min(3, maxDepth);
+                if (fillRatio < 0.5) return Math.Min(4, maxDepth);
+                return maxDepth;
+            }
 
-            // Recursive search
-            int eval = Minimax(board, config, depth - 1, 3 - currentPlayer, maximizingPlayer, alpha, beta, col, row);
+            return maxDepth;
+        }
 
-            // Undo move and restore hash
-            board[col, row] = ECellState.Empty;
-            _currentHash = oldHash;
+        private int Minimax(ECellState[,] board, GameConfiguration config, int currentPlayer, int depth, bool isMaximizing,
+                            int alpha, int beta, int originalPlayer)
+        {
+            var winner = CheckWinner(board, config);
+            if (winner != ECellState.Empty)
+            {
+                if (winner == ECellState.Player1Wins) return originalPlayer == 1 ? WIN_SCORE : LOSE_SCORE;
+                if (winner == ECellState.Player2Wins) return originalPlayer == 2 ? WIN_SCORE : LOSE_SCORE;
+            }
 
+            if (depth == 0 || IsBoardFull(board, config))
+                return EvaluateBoard(board, config, originalPlayer);
+
+            var validMoves = GetValidMovesNearPieces(board, config);
+            if (validMoves.Count == 0)
+                return DRAW_SCORE;
 
             if (isMaximizing)
             {
-                if (eval > bestScore)
+                int maxEval = int.MinValue;
+                foreach (var move in validMoves)
                 {
-                    bestScore = eval;
-                    bestColumn = col;
+                    var newBoard = MakeMove(board, config, move, currentPlayer);
+                    int eval = Minimax(newBoard, config, GetOpponent(currentPlayer), depth - 1, false, alpha, beta, originalPlayer);
+                    maxEval = Math.Max(maxEval, eval);
                     alpha = Math.Max(alpha, eval);
+                    if (beta <= alpha) break;
                 }
+                return maxEval;
             }
             else
             {
-                if (eval < bestScore)
+                int minEval = int.MaxValue;
+                foreach (var move in validMoves)
                 {
-                    bestScore = eval;
-                    bestColumn = col;
+                    var newBoard = MakeMove(board, config, move, currentPlayer);
+                    int eval = Minimax(newBoard, config, GetOpponent(currentPlayer), depth - 1, true, alpha, beta, originalPlayer);
+                    minEval = Math.Min(minEval, eval);
                     beta = Math.Min(beta, eval);
+                    if (beta <= alpha) break;
                 }
-            }
-
-            if (beta <= alpha)
-            {
-                // Store killer move (two per depth)
-                if (depth < 100)
-                {
-                    if (_killerMoves[depth, 0] != col)
-                    {
-                        _killerMoves[depth, 1] = _killerMoves[depth, 0];
-                        _killerMoves[depth, 0] = col;
-                    }
-                }
-
-                break;
+                return minEval;
             }
         }
 
-        // Store in transposition table
-        _transpositionTable[hash] = (bestScore, depth, NodeType.Exact);
-
-        // Update history heuristic
-        if (bestColumn != -1)
+        private int EvaluateBoard(ECellState[,] board, GameConfiguration config, int player)
         {
-            // Use the actual played row
-            int playedRow = GetNextEmptyRow(board, config, bestColumn);
-            if (playedRow >= 0 && playedRow < config.BoardHeight)
-                _historyTable[bestColumn, playedRow] += depth * depth;
-        }
-
-        return bestScore;
-    }
-
-    /// <summary>
-    /// Evaluates the current board position for the specified player
-    /// </summary>
-    /// <param name="board">Current board state</param>
-    /// <param name="config">Game configuration</param>
-    /// <param name="player">Player to evaluate for</param>
-    /// <param name="lastCol">Last column played (for optimization)</param>
-    /// <param name="lastRow">Last row played (for optimization)</param>
-    /// <returns>Score representing board strength</returns>
-    private int EvaluateBoard(ECellState[,] board, GameConfiguration config, int player, int lastCol,
-        int lastRow)
-    {
-        int score = 0;
-        int centerColumn = GetCenterColumn(config);
-
-        // Center column bonus
-        for (int row = 0; row < config.BoardHeight; row++)
-        {
-            if (board[centerColumn, row] == (player == 1 ? ECellState.Player1 : ECellState.Player2))
-                score += 100;
-        }
-
-        // Evaluate windows around the last move position
-        // Horizontal windows
-        for (int col = Math.Max(0, lastCol - config.WinCondition + 1);
-             col <= Math.Min(config.BoardWidth - config.WinCondition, lastCol);
-             col++)
-        {
-            score += EvaluateWindow(board, config, player, col, lastRow, 1, 0);
-        }
-
-        // Vertical windows
-        for (int row = Math.Max(0, lastRow - config.WinCondition + 1);
-             row <= Math.Min(config.BoardHeight - config.WinCondition, lastRow);
-             row++)
-        {
-            score += EvaluateWindow(board, config, player, lastCol, row, 0, 1);
-        }
-
-        // Diagonal windows (positive slope)
-        for (int offset = -config.WinCondition + 1; offset <= config.WinCondition - 1; offset++)
-        {
-            int col = lastCol + offset;
-            int row = lastRow + offset;
-            if (col >= 0 && col <= config.BoardWidth - config.WinCondition &&
-                row >= 0 && row <= config.BoardHeight - config.WinCondition)
-            {
-                score += EvaluateWindow(board, config, player, col, row, 1, 1);
-            }
-        }
-
-        // Diagonal windows (negative slope)
-        for (int offset = -config.WinCondition + 1; offset <= config.WinCondition - 1; offset++)
-        {
-            int col = lastCol + offset;
-            int row = lastRow - offset;
-            if (col >= 0 && col <= config.BoardWidth - config.WinCondition &&
-                row >= config.WinCondition - 1 && row < config.BoardHeight)
-            {
-                score += EvaluateWindow(board, config, player, col, row, 1, -1);
-            }
-        }
-
-        return score;
-    }
-
-    /// <summary>
-    /// Evaluates a window of cells for potential winning combinations
-    /// </summary>
-    /// <param name="board">Current board state</param>
-    /// <param name="config">Game configuration</param>
-    /// <param name="player">Player to evaluate for</param>
-    /// <param name="startCol">Starting column</param>
-    /// <param name="startRow">Starting row</param>
-    /// <param name="deltaCol">Column increment</param>
-    /// <param name="deltaRow">Row increment</param>
-    /// <returns>Score for this window</returns>
-    private int EvaluateWindow(ECellState[,] board, GameConfiguration config, int player, int startCol, int startRow,
-        int deltaCol, int deltaRow)
-    {
-        int score = 0;
-        int playerCount = 0;
-        int opponentCount = 0;
-        int emptyCount = 0;
-
-        int col = startCol;
-        int row = startRow;
-
-        for (int i = 0; i < config.WinCondition; i++)
-        {
-            if (col < 0 || col >= config.BoardWidth || row < 0 || row >= config.BoardHeight)
-            {
-                // Out of bounds - treat as empty
-                emptyCount++;
-            }
-            else
-            {
-                var cell = board[col, row];
-                if (cell == ECellState.Empty)
-                {
-                    emptyCount++;
-                }
-                else if ((cell == ECellState.Player1 && player == 1) || (cell == ECellState.Player2 && player == 2))
-                {
-                    playerCount++;
-                }
-                else
-                {
-                    opponentCount++;
-                }
-            }
-
-            col += deltaCol;
-            row += deltaRow;
-        }
-
-        // Score based on the window composition
-        if (playerCount == config.WinCondition)
-        {
-            score += WIN_SCORE; // Winning position
-        }
-        else if (playerCount == config.WinCondition - 1 && emptyCount == 1)
-        {
-            score += 100000; // Immediate threat - highest priority
-        }
-        else if (opponentCount == config.WinCondition - 1 && emptyCount == 1)
-        {
-            score += 500000; // Block immediate opponent threat - very high priority
-        }
-        else if (playerCount == config.WinCondition - 2 && emptyCount == 2)
-        {
-            score += 10000; // Moderate threat
-        }
-        else if (opponentCount == config.WinCondition - 2 && emptyCount == 2)
-        {
-            score += 5000; // Block moderate opponent threat
-        }
-        else if (playerCount == config.WinCondition - 3 && emptyCount == 3)
-        {
-            score += 1000; // Early threat
-        }
-
-        return score;
-    }
-
-    /// <summary>
-    /// Checks if a column is available for placing a piece
-    /// </summary>
-    /// <param name="board">Current board state</param>
-    /// <param name="col">Column to check</param>
-    /// <returns>True if column is available, false otherwise</returns>
-    private bool IsColumnAvailable(ECellState[,] board, int col)
-    {
-        return board[col, 0] == ECellState.Empty;
-    }
-
-    /// <summary>
-    /// Gets columns ordered by preference for move ordering
-    /// </summary>
-    private IEnumerable<int> GetOrderedColumns(ECellState[,] board, GameConfiguration config, int lastCol,
-        int lastRow, int currentPlayer)
-    {
-        var columns = new List<(int col, int score, int priority)>();
-        int center = GetCenterColumn(config);
-
-        for (int col = 0; col < config.BoardWidth; col++)
-        {
-            if (!IsColumnAvailable(board, col)) continue;
-
             int score = 0;
-            int priority = 0;
+            ECellState playerCell = player == 1 ? ECellState.Player1 : ECellState.Player2;
+            ECellState opponentCell = player == 1 ? ECellState.Player2 : ECellState.Player1;
 
-            // Check for immediate threats first (highest priority)
-            int immediateThreatScore = CheckImmediateThreat(board, config, col, currentPlayer);
-            if (immediateThreatScore > 0)
+            for (int x = 0; x < config.BoardWidth; x++)
             {
-                score = immediateThreatScore;
-                priority = 3; // Highest priority
-            }
-            else
-            {
-                // Check for killer moves (second priority)
-                bool isKillerMove = false;
-                for (int d = 0; d < 100; d++)
+                for (int y = 0; y < config.BoardHeight; y++)
                 {
-                    if (_killerMoves[d, 0] == col || _killerMoves[d, 1] == col)
-                    {
-                        score = 50000; // High priority for killer moves
-                        priority = 2;
-                        isKillerMove = true;
-                        break;
-                    }
-                }
+                    if (board[x, y] == ECellState.Empty) continue;
 
-                // If not a killer move, apply other heuristics
-                if (!isKillerMove)
-                {
-                    // History heuristic (third priority)
-                    int row = GetNextEmptyRow(board, config, col);
-                    if (row >= 0)
+                    foreach (var (dx, dy) in Directions)
                     {
-                        score = _historyTable[col, row] * 10; // Multiplier for history heuristic
-                        priority = 1;
-                    }
-                    else
-                    {
-                        // Center preference (lowest priority)
-                        int distanceFromCenter = Math.Abs(col - center);
-                        score = (config.BoardWidth / 2 - distanceFromCenter) * 5; // Reduced weight
-                        priority = 0;
+                        var line = GetLine(board, config, x, y, dx, dy, config.WinCondition);
+                        if (line.Count == config.WinCondition)
+                            score += EvaluateLine(line, playerCell, opponentCell);
                     }
                 }
             }
 
-            columns.Add((col, score, priority));
+            return score;
         }
 
-        // Sort by priority first, then by score descending
-        columns.Sort((a, b) =>
+        private int EvaluateLine(List<ECellState> line, ECellState playerCell, ECellState opponentCell)
         {
-            int priorityComparison = b.priority.CompareTo(a.priority);
-            if (priorityComparison != 0) return priorityComparison;
-            return b.score.CompareTo(a.score);
-        });
+            int playerCount = line.Count(c => c == playerCell);
+            int opponentCount = line.Count(c => c == opponentCell);
 
-        foreach (var (col, _, _) in columns)
-            yield return col;
-    }
-
-    /// <summary>
-    /// Checks if placing a piece in the given column would block an immediate opponent threat
-    /// or create a winning move for the current player
-    /// </summary>
-    private int CheckImmediateThreat(ECellState[,] board, GameConfiguration config, int col, int currentPlayer)
-    {
-        int row = GetNextEmptyRow(board, config, col);
-        if (row == -1) return 0;
-
-        // Check if current player would win by placing in this column
-        var currentPlayerState = currentPlayer == 1 ? ECellState.Player1 : ECellState.Player2;
-        board[col, row] = currentPlayerState;
-        var winner = CheckWinner(board, config, col, row);
-        board[col, row] = ECellState.Empty;
-
-        if (winner == currentPlayer)
-        {
-            // Current player can win - highest priority
-            return 1000000;
-        }
-
-        // Check if opponent would win by placing in this column
-        var opponentState = currentPlayer == 1 ? ECellState.Player2 : ECellState.Player1;
-        board[col, row] = opponentState;
-        winner = CheckWinner(board, config, col, row);
-        board[col, row] = ECellState.Empty;
-
-        if (winner == (currentPlayer == 1 ? 2 : 1))
-        {
-            // Opponent can win - blocking is critical
-            return 500000;
-        }
-
-        return 0;
-    }
-
-    /// <summary>
-    /// Computes Zobrist hash for the current board position including side-to-move
-    /// </summary>
-    private ulong ComputeHash(ECellState[,] board, int currentPlayer)
-    {
-        // Use incremental hash when available, otherwise compute from scratch
-        if (_currentHash != 0)
-        {
-            return _currentHash;
-        }
-
-        ulong hash = 0;
-        int width = board.GetLength(0);
-        int height = board.GetLength(1);
-
-        for (int y = 0; y < height; y++)
-        {
-            for (int x = 0; x < width; x++)
-            {
-                var cell = board[x, y];
-                if (cell != ECellState.Empty)
-                {
-                    // Calculate index: [0..width*height-1] for Player1, [width*height..2*width*height-1] for Player2
-                    int index = x + y * width + (cell == ECellState.Player1 ? 0 : width * height);
-                    hash ^= _zobristTable[index];
-                }
-            }
-        }
-
-        // Include side-to-move in hash to prevent collisions
-        if (currentPlayer == 2)
-            hash ^= 0x9E3779B97F4A7C15UL;
-
-        return hash;
-    }
-
-    /// <summary>
-    /// Updates the hash incrementally when a move is made
-    /// </summary>
-    private ulong UpdateHashIncremental(ulong currentHash, int col, int row, int player, bool add,
-        GameConfiguration config)
-    {
-        // Use current dimensions instead of config to ensure consistency
-        int width = _currentWidth;
-        int height = _currentHeight;
-        int index = col + row * width + (player == 1 ? 0 : width * height);
-
-        if (index >= 0 && index < _zobristTable.Length)
-        {
-            return currentHash ^ _zobristTable[index];
-        }
-
-        // If index is out of bounds, throw an exception to indicate a problem
-        // This should not happen if dimensions are properly maintained
-        throw new InvalidOperationException($"Zobrist table index out of bounds: {index}. " +
-                                          $"Width: {width}, Height: {height}, Col: {col}, Row: {row}, Player: {player}");
-    }
-
-    /// <summary>
-    /// Gets the next empty row in a column
-    /// </summary>
-    /// <param name="board">Current board state</param>
-    /// <param name="config">Game configuration</param>
-    /// <param name="col">Column to check</param>
-    /// <returns>Row index of next empty slot, or -1 if column is full</returns>
-    private int GetNextEmptyRow(ECellState[,] board, GameConfiguration config, int col)
-    {
-        for (int row = config.BoardHeight - 1; row >= 0; row--)
-        {
-            if (board[col, row] == ECellState.Empty)
-                return row;
-        }
-
-        return -1;
-    }
-
-    /// <summary>
-    /// Fast terminal state detection - checks around last move only
-    /// </summary>
-    private int CheckWinner(ECellState[,] board, GameConfiguration config, int lastCol, int lastRow)
-    {
-        // Focus on lines passing through the last move
-        var player = board[lastCol, lastRow];
-        if (player == ECellState.Empty)
+            if (playerCount > 0 && opponentCount == 0) return (int)Math.Pow(10, playerCount);
+            if (opponentCount > 0 && playerCount == 0) return -(int)Math.Pow(10, opponentCount);
             return 0;
-
-        int playerNum = player == ECellState.Player1 ? 1 : 2;
-        var directions = new (int dx, int dy)[] { (1, 0), (0, 1), (1, 1), (1, -1) };
-
-        foreach (var (dx, dy) in directions)
-        {
-            int count = 1;
-
-            // Check in positive direction
-            int nx = lastCol + dx;
-            int ny = lastRow + dy;
-            while (nx >= 0 && nx < config.BoardWidth && ny >= 0 && ny < config.BoardHeight &&
-                   board[nx, ny] == player)
-            {
-                count++;
-                nx += dx;
-                ny += dy;
-            }
-
-            // Check in negative direction
-            nx = lastCol - dx;
-            ny = lastRow - dy;
-            while (nx >= 0 && nx < config.BoardWidth && ny >= 0 && ny < config.BoardHeight &&
-                   board[nx, ny] == player)
-            {
-                count++;
-                nx -= dx;
-                ny -= dy;
-            }
-
-            if (count >= config.WinCondition)
-                return playerNum;
         }
 
-        return 0; // No winner
-    }
+        private List<int> GetValidMovesNearPieces(ECellState[,] board, GameConfiguration config)
+        {
+            var moves = new HashSet<int>();
+            for (int x = 0; x < config.BoardWidth; x++)
+            {
+                for (int y = 0; y < config.BoardHeight; y++)
+                {
+                    if (board[x, y] != ECellState.Empty)
+                    {
+                        for (int dx = -1; dx <= 1; dx++)
+                        {
+                            int nx = x + dx;
+                            if (nx >= 0 && nx < config.BoardWidth && board[nx, 0] == ECellState.Empty)
+                                moves.Add(nx);
+                        }
+                    }
+                }
+            }
+            if (moves.Count == 0) return GetValidMoves(board, config);
+            return moves.ToList();
+        }
 
-    /// <summary>
-    /// Checks if the board is full
-    /// </summary>
-    /// <param name="board">Current board state</param>
-    /// <param name="config">Game configuration</param>
-    /// <returns>True if board is full, false otherwise</returns>
-    private bool IsBoardFull(ECellState[,] board, GameConfiguration config)
-    {
-        for (int x = 0; x < config.BoardWidth; x++)
-            if (board[x, 0] == ECellState.Empty)
-                return false;
-        return true;
+        private List<int> GetValidMoves(ECellState[,] board, GameConfiguration config)
+        {
+            var moves = new List<int>();
+            for (int x = 0; x < config.BoardWidth; x++)
+                if (board[x, 0] == ECellState.Empty)
+                    moves.Add(x);
+            return moves;
+        }
+
+        private ECellState[,] MakeMove(ECellState[,] board, GameConfiguration config, int column, int player)
+        {
+            var newBoard = (ECellState[,])board.Clone();
+            ECellState cell = player == 1 ? ECellState.Player1 : ECellState.Player2;
+            for (int y = config.BoardHeight - 1; y >= 0; y--)
+            {
+                if (newBoard[column, y] == ECellState.Empty)
+                {
+                    newBoard[column, y] = cell;
+                    break;
+                }
+            }
+            return newBoard;
+        }
+
+        private List<ECellState> GetLine(ECellState[,] board, GameConfiguration config, int x, int y, int dx, int dy, int length)
+        {
+            var line = new List<ECellState>();
+            for (int i = 0; i < length; i++)
+            {
+                int nx = x + i * dx;
+                int ny = y + i * dy;
+                if (nx < 0 || nx >= config.BoardWidth || ny < 0 || ny >= config.BoardHeight)
+                    break;
+                line.Add(board[nx, ny]);
+            }
+            return line.Count == length ? line : new List<ECellState>();
+        }
+
+        private bool IsBoardFull(ECellState[,] board, GameConfiguration config)
+        {
+            for (int x = 0; x < config.BoardWidth; x++)
+                if (board[x, 0] == ECellState.Empty) return false;
+            return true;
+        }
+
+        private int GetOpponent(int player) => player == 1 ? 2 : 1;
+
+        private ECellState CheckWinner(ECellState[,] board, GameConfiguration config)
+        {
+            for (int x = 0; x < config.BoardWidth; x++)
+            {
+                for (int y = 0; y < config.BoardHeight; y++)
+                {
+                    var cell = board[x, y];
+                    if (cell == ECellState.Empty) continue;
+                    foreach (var (dx, dy) in Directions)
+                    {
+                        var line = GetLine(board, config, x, y, dx, dy, config.WinCondition);
+                        if (line.Count == config.WinCondition && line.All(c => c == cell))
+                            return cell == ECellState.Player1 ? ECellState.Player1Wins : ECellState.Player2Wins;
+                    }
+                }
+            }
+            return ECellState.Empty;
+        }
     }
 }

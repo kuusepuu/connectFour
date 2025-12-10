@@ -32,8 +32,8 @@ namespace ConsoleApp
                 Ui.ShowCurrentPlayer(Brain.GetCurrentPlayerName(), config, Brain.IsNextPlayer1());
 
                 // Check if current player is AI
-                bool isCurrentPlayerAI = (Brain.IsNextPlayer1() && config.P1Type == EPlayerType.Ai) ||
-                                         (!Brain.IsNextPlayer1() && config.P2Type == EPlayerType.Ai);
+                bool isCurrentPlayerAI = (Brain.IsNextPlayer1() && config.P1Type != EPlayerType.Human) ||
+                                         (!Brain.IsNextPlayer1() && config.P2Type != EPlayerType.Human);
 
                 if (isCurrentPlayerAI)
                 {
@@ -42,8 +42,15 @@ namespace ConsoleApp
                     var board = Brain.GetBoard();
                     int currentPlayer = Brain.IsNextPlayer1() ? 1 : 2;
                     
-                    // Get AI's best move (depth 6 for good difficulty)
-                    int aiColumn = _aiLogic.GetBestMove(board, config, currentPlayer, 8);
+                    // Determine AI depth based on which player is currently AI
+                    int aiDepth = Brain.IsNextPlayer1() ?
+                                  (config.P1Type == EPlayerType.AiEasy ? 3 :
+                                   config.P1Type == EPlayerType.AiNormal ? 5 : 7) :
+                                  (config.P2Type == EPlayerType.AiEasy ? 3 :
+                                   config.P2Type == EPlayerType.AiNormal ? 5 : 7);
+                    
+                    // Get AI's best move
+                    int aiColumn = _aiLogic.GetBestMove(board, config, currentPlayer, aiDepth);
                     int targetRow = Brain.GetNextEmptyRow(aiColumn);
                     
                     if (targetRow != -1)

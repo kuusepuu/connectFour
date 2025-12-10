@@ -163,7 +163,7 @@ public class AiLogic
     /// <param name="lastRow">Last row played (for optimization)</param>
     /// <returns>Evaluation score of the position</returns>
     private int Minimax(ECellState[,] board, GameConfiguration config, int depth, int currentPlayer,
-        int maximizingPlayer, int alpha, int beta, int lastCol = -1, int lastRow = -1)
+        int maximizingPlayer, int alpha, int beta, int lastCol, int lastRow)
     {
         // Time check
         if ((DateTime.Now - _searchStartTime).TotalMilliseconds > _maxSearchTime)
@@ -274,8 +274,8 @@ public class AiLogic
     /// <param name="lastCol">Last column played (for optimization)</param>
     /// <param name="lastRow">Last row played (for optimization)</param>
     /// <returns>Score representing board strength</returns>
-    private int EvaluateBoard(ECellState[,] board, GameConfiguration config, int player, int lastCol = -1,
-        int lastRow = -1)
+    private int EvaluateBoard(ECellState[,] board, GameConfiguration config, int player, int lastCol,
+        int lastRow)
     {
         int score = 0;
         int centerColumn = GetCenterColumn(config);
@@ -287,87 +287,44 @@ public class AiLogic
                 score += 100;
         }
 
-        // If we have a last move, only evaluate windows near that position
-        if (lastCol != -1 && lastRow != -1)
+        // Evaluate windows around the last move position
+        // Horizontal windows
+        for (int col = Math.Max(0, lastCol - config.WinCondition + 1);
+             col <= Math.Min(config.BoardWidth - config.WinCondition, lastCol);
+             col++)
         {
-            // Evaluate windows around the last move position
-            // Horizontal windows
-            for (int col = Math.Max(0, lastCol - config.WinCondition + 1);
-                 col <= Math.Min(config.BoardWidth - config.WinCondition, lastCol);
-                 col++)
-            {
-                score += EvaluateWindow(board, config, player, col, lastRow, 1, 0);
-            }
+            score += EvaluateWindow(board, config, player, col, lastRow, 1, 0);
+        }
 
-            // Vertical windows
-            for (int row = Math.Max(0, lastRow - config.WinCondition + 1);
-                 row <= Math.Min(config.BoardHeight - config.WinCondition, lastRow);
-                 row++)
-            {
-                score += EvaluateWindow(board, config, player, lastCol, row, 0, 1);
-            }
+        // Vertical windows
+        for (int row = Math.Max(0, lastRow - config.WinCondition + 1);
+             row <= Math.Min(config.BoardHeight - config.WinCondition, lastRow);
+             row++)
+        {
+            score += EvaluateWindow(board, config, player, lastCol, row, 0, 1);
+        }
 
-            // Diagonal windows (positive slope)
-            for (int offset = -config.WinCondition + 1; offset <= config.WinCondition - 1; offset++)
+        // Diagonal windows (positive slope)
+        for (int offset = -config.WinCondition + 1; offset <= config.WinCondition - 1; offset++)
+        {
+            int col = lastCol + offset;
+            int row = lastRow + offset;
+            if (col >= 0 && col <= config.BoardWidth - config.WinCondition &&
+                row >= 0 && row <= config.BoardHeight - config.WinCondition)
             {
-                int col = lastCol + offset;
-                int row = lastRow + offset;
-                if (col >= 0 && col <= config.BoardWidth - config.WinCondition &&
-                    row >= 0 && row <= config.BoardHeight - config.WinCondition)
-                {
-                    score += EvaluateWindow(board, config, player, col, row, 1, 1);
-                }
-            }
-
-            // Diagonal windows (negative slope)
-            for (int offset = -config.WinCondition + 1; offset <= config.WinCondition - 1; offset++)
-            {
-                int col = lastCol + offset;
-                int row = lastRow - offset;
-                if (col >= 0 && col <= config.BoardWidth - config.WinCondition &&
-                    row >= config.WinCondition - 1 && row < config.BoardHeight)
-                {
-                    score += EvaluateWindow(board, config, player, col, row, 1, -1);
-                }
+                score += EvaluateWindow(board, config, player, col, row, 1, 1);
             }
         }
-        else
+
+        // Diagonal windows (negative slope)
+        for (int offset = -config.WinCondition + 1; offset <= config.WinCondition - 1; offset++)
         {
-            // Fallback to full evaluation if no last move
-            // Evaluate horizontal positions
-            for (int row = 0; row < config.BoardHeight; row++)
+            int col = lastCol + offset;
+            int row = lastRow - offset;
+            if (col >= 0 && col <= config.BoardWidth - config.WinCondition &&
+                row >= config.WinCondition - 1 && row < config.BoardHeight)
             {
-                for (int col = 0; col <= config.BoardWidth - config.WinCondition; col++)
-                {
-                    score += EvaluateWindow(board, config, player, col, row, 1, 0);
-                }
-            }
-
-            // Evaluate vertical positions
-            for (int row = 0; row <= config.BoardHeight - config.WinCondition; row++)
-            {
-                for (int col = 0; col < config.BoardWidth; col++)
-                {
-                    score += EvaluateWindow(board, config, player, col, row, 0, 1);
-                }
-            }
-
-            // Evaluate diagonal positions (positive slope)
-            for (int row = 0; row <= config.BoardHeight - config.WinCondition; row++)
-            {
-                for (int col = 0; col <= config.BoardWidth - config.WinCondition; col++)
-                {
-                    score += EvaluateWindow(board, config, player, col, row, 1, 1);
-                }
-            }
-
-            // Evaluate diagonal positions (negative slope)
-            for (int row = config.WinCondition - 1; row < config.BoardHeight; row++)
-            {
-                for (int col = 0; col <= config.BoardWidth - config.WinCondition; col++)
-                {
-                    score += EvaluateWindow(board, config, player, col, row, 1, -1);
-                }
+                score += EvaluateWindow(board, config, player, col, row, 1, -1);
             }
         }
 
@@ -467,8 +424,8 @@ public class AiLogic
     /// <summary>
     /// Gets columns ordered by preference for move ordering
     /// </summary>
-    private IEnumerable<int> GetOrderedColumns(ECellState[,] board, GameConfiguration config, int lastCol = -1,
-        int lastRow = -1, int currentPlayer = 1)
+    private IEnumerable<int> GetOrderedColumns(ECellState[,] board, GameConfiguration config, int lastCol,
+        int lastRow, int currentPlayer)
     {
         var columns = new List<(int col, int score, int priority)>();
         int center = GetCenterColumn(config);
@@ -625,9 +582,10 @@ public class AiLogic
             return currentHash ^ _zobristTable[index];
         }
 
-        // Fallback: recompute hash from scratch if index is out of bounds
-        // We can't access config.Board, so just return current hash
-        return currentHash;
+        // If index is out of bounds, throw an exception to indicate a problem
+        // This should not happen if dimensions are properly maintained
+        throw new InvalidOperationException($"Zobrist table index out of bounds: {index}. " +
+                                          $"Width: {width}, Height: {height}, Col: {col}, Row: {row}, Player: {player}");
     }
 
     /// <summary>
@@ -651,94 +609,44 @@ public class AiLogic
     /// <summary>
     /// Fast terminal state detection - checks around last move only
     /// </summary>
-    private int CheckWinner(ECellState[,] board, GameConfiguration config, int lastCol = -1, int lastRow = -1)
+    private int CheckWinner(ECellState[,] board, GameConfiguration config, int lastCol, int lastRow)
     {
-        // If no last move specified, check all board (fallback)
-        if (lastCol == -1 || lastRow == -1)
+        // Focus on lines passing through the last move
+        var player = board[lastCol, lastRow];
+        if (player == ECellState.Empty)
+            return 0;
+
+        int playerNum = player == ECellState.Player1 ? 1 : 2;
+        var directions = new (int dx, int dy)[] { (1, 0), (0, 1), (1, 1), (1, -1) };
+
+        foreach (var (dx, dy) in directions)
         {
-            var directions = new (int dx, int dy)[] { (1, 0), (0, 1), (1, 1), (1, -1) };
+            int count = 1;
 
-            for (int y = 0; y < config.BoardHeight; y++)
+            // Check in positive direction
+            int nx = lastCol + dx;
+            int ny = lastRow + dy;
+            while (nx >= 0 && nx < config.BoardWidth && ny >= 0 && ny < config.BoardHeight &&
+                   board[nx, ny] == player)
             {
-                for (int x = 0; x < config.BoardWidth; x++)
-                {
-                    if (board[x, y] == ECellState.Empty)
-                        continue;
-
-                    var player = board[x, y];
-                    int playerNum = player == ECellState.Player1 ? 1 : 2;
-
-                    foreach (var (dx, dy) in directions)
-                    {
-                        int count = 1;
-
-                        // Check in positive direction
-                        int nx = x + dx;
-                        int ny = y + dy;
-                        while (nx >= 0 && nx < config.BoardWidth && ny >= 0 && ny < config.BoardHeight &&
-                               board[nx, ny] == player)
-                        {
-                            count++;
-                            nx += dx;
-                            ny += dy;
-                        }
-
-                        // Check in negative direction
-                        nx = x - dx;
-                        ny = y - dy;
-                        while (nx >= 0 && nx < config.BoardWidth && ny >= 0 && ny < config.BoardHeight &&
-                               board[nx, ny] == player)
-                        {
-                            count++;
-                            nx -= dx;
-                            ny -= dy;
-                        }
-
-                        if (count >= config.WinCondition)
-                            return playerNum;
-                    }
-                }
+                count++;
+                nx += dx;
+                ny += dy;
             }
-        }
-        else
-        {
-            // Focus on lines passing through the last move
-            var player = board[lastCol, lastRow];
-            if (player == ECellState.Empty)
-                return 0;
 
-            int playerNum = player == ECellState.Player1 ? 1 : 2;
-            var directions = new (int dx, int dy)[] { (1, 0), (0, 1), (1, 1), (1, -1) };
-
-            foreach (var (dx, dy) in directions)
+            // Check in negative direction
+            nx = lastCol - dx;
+            ny = lastRow - dy;
+            while (nx >= 0 && nx < config.BoardWidth && ny >= 0 && ny < config.BoardHeight &&
+                   board[nx, ny] == player)
             {
-                int count = 1;
-
-                // Check in positive direction
-                int nx = lastCol + dx;
-                int ny = lastRow + dy;
-                while (nx >= 0 && nx < config.BoardWidth && ny >= 0 && ny < config.BoardHeight &&
-                       board[nx, ny] == player)
-                {
-                    count++;
-                    nx += dx;
-                    ny += dy;
-                }
-
-                // Check in negative direction
-                nx = lastCol - dx;
-                ny = lastRow - dy;
-                while (nx >= 0 && nx < config.BoardWidth && ny >= 0 && ny < config.BoardHeight &&
-                       board[nx, ny] == player)
-                {
-                    count++;
-                    nx -= dx;
-                    ny -= dy;
-                }
-
-                if (count >= config.WinCondition)
-                    return playerNum;
+                count++;
+                nx -= dx;
+                ny -= dy;
             }
+
+            if (count >= config.WinCondition)
+                return playerNum;
         }
 
         return 0; // No winner

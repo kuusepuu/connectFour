@@ -82,6 +82,15 @@ rootMenu.AddMenuItem("Delete Saved Game", () =>
     return deleteMenu.Run();
 });
 
+rootMenu.AddMenuItem("Run AI Tests", () =>
+{
+    var aiTests = new AiTests();
+    var summary = aiTests.RunAllTests();
+    Console.WriteLine("\nPress any key to continue...");
+    Console.ReadKey();
+    return "";
+});
+
 rootMenu.AddMenuItem("Configure Game", configMenu.Run); // Launch configuration system
 
 

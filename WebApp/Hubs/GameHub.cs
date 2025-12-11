@@ -27,6 +27,13 @@ public class GameHub : Hub
             return;
         }
 
+        // Prevent AI games from using multiplayer
+        if (session.Config.P1Type != EPlayerType.Human || session.Config.P2Type != EPlayerType.Human)
+        {
+            await Clients.Caller.SendAsync("Error", "Multiplayer is not available for games with AI players");
+            return;
+        }
+
         await Groups.AddToGroupAsync(Context.ConnectionId, gameId);
 
         var players = _gamePlayers.GetOrAdd(gameId, _ => new List<string>());

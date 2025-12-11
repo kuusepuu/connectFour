@@ -77,3 +77,31 @@ body {
 .win2-magenta { background-color: rgba(255, 0, 255, 0.3); color: magenta; }
 .win1-blue { background-color: rgba(0, 0, 255, 0.3); color: blue; }
 .win2-blue { background-color: rgba(0, 0, 255, 0.3); color: blue; }
+
+/* AI-specific styles */
+.ai-thinking {
+    cursor: not-allowed !important;
+    opacity: 0.7;
+    pointer-events: none;
+}
+
+/* AI thinking pulse animation */
+.animate-pulse {
+    animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes pulse {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: .5;
+    }
+}
+
+/* Board interaction states */
+.cell:not(.ai-thinking):hover {
+    background-color: rgba(0, 123, 255, 0.1);
+    transform: scale(1.05);
+    transition: all 0.3s ease;
+}

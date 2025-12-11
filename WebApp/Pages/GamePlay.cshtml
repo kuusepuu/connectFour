@@ -11,6 +11,15 @@
         player1: '@Model.GameBrain.GetConfig().Player1Color.ToString().ToLower()',
         player2: '@Model.GameBrain.GetConfig().Player2Color.ToString().ToLower()'
     };
+    
+    // AI configuration for JavaScript
+    const gameConfig = {
+        hasAiPlayer: @Model.HasAnyAiPlayer.ToString().ToLower(),
+        isPlayer1Ai: @Model.IsPlayer1Ai.ToString().ToLower(),
+        isPlayer2Ai: @Model.IsPlayer2Ai.ToString().ToLower(),
+        player1Type: '@Model.Player1Type.ToString()',
+        player2Type: '@Model.Player2Type.ToString()'
+    };
 </script>
 
 @if (!string.IsNullOrEmpty(Model.ViewMessage))
@@ -22,13 +31,40 @@
 
 <div class="game-info text-center mb-3">
     <div class="current-player">
-        Current Player: <span id="currentPlayer" data-player-number="@Model.GameBrain.GetCurrentPlayerName()">@Model.GameBrain.GetCurrentPlayerName()</span>
+        Current Player: <span id="currentPlayer" data-player-number="@Model.GameBrain.GetCurrentPlayer">@Model.GameBrain.GetCurrentPlayerName()</span>
+        @if (Model.HasAnyAiPlayer)
+        {
+            <span class="badge bg-warning ms-2">AI Game</span>
+        }
     </div>
+    
+    <!-- AI Player Information -->
+    @if (Model.HasAnyAiPlayer)
+    {
+        <div class="ai-info mb-2">
+            <small class="text-muted">
+                @if (Model.IsPlayer1Ai)
+                {
+                    <span class="badge bg-secondary me-1">P1: @Model.Player1Type</span>
+                }
+                @if (Model.IsPlayer2Ai)
+                {
+                    <span class="badge bg-secondary">P2: @Model.Player2Type</span>
+                }
+            </small>
+        </div>
+    }
+    
     <div class="multiplayer-status">
-        <span id="multiplayerStatus" class="badge bg-info">Single Player Mode</span>
-        <button id="multiplayerButton" class="btn btn-sm btn-outline-primary" onclick="startMultiplayer()">Enable Multiplayer</button>
+        <span id="multiplayerStatus" class="badge @(Model.HasAnyAiPlayer ? "bg-warning" : "bg-info")">
+            @(Model.HasAnyAiPlayer ? "AI Mode" : "Single Player Mode")
+        </span>
+        @if (!Model.HasAnyAiPlayer)
+        {
+            <button id="multiplayerButton" class="btn btn-sm btn-outline-primary" onclick="startMultiplayer()">Enable Multiplayer</button>
+        }
     </div>
-    <div id="multiplayerLinkSection" class="game-id" style="display: @(Model.IsMultiplayerEnabled ? "block" : "none");">
+    <div id="multiplayerLinkSection" class="game-id" style="display: @(Model.IsMultiplayerEnabled && !Model.HasAnyAiPlayer ? "block" : "none");">
         <label>Share Multiplayer Link:</label>
         <div class="input-group">
             <input type="text" id="gameLink" class="form-control" readonly
@@ -76,8 +112,20 @@ function isMultiplayerGame() {
     return urlParams.get('multiplayer') === 'true';
 }
 
+function isCurrentPlayerAi() {
+    const current = parseInt(document.getElementById('currentPlayer').dataset.playerNumber);
+    return current === 1 ? gameConfig.isPlayer1Ai : gameConfig.isPlayer2Ai;
+}
+
+
 // Start multiplayer mode
 async function startMultiplayer() {
+    // Don't allow multiplayer if AI players are present
+    if (gameConfig.hasAiPlayer) {
+        showError("Multiplayer is not available for AI games");
+        return;
+    }
+    
     if (connection) {
         // If already connected, just update the UI
         updateMultiplayerStatus('Multiplayer Mode Active!', 'bg-success');
@@ -130,6 +178,11 @@ async function startMultiplayer() {
     connection.on("GameStateChanged", (gameState) => {
         updateBoard(gameState.board);
         setCurrentPlayer(gameState.currentPlayer);
+
+        if (gameState.isFinished) {
+            // Reload page to show game over message
+            location.reload();
+        }
     });
 
     connection.on("GameEnded", (result) => {
@@ -193,16 +246,26 @@ async function startMultiplayer() {
     }
 }
 
-// Auto-start multiplayer if multiplayer=true is in URL
+// Auto-start multiplayer if multiplayer=true is in URL (but not for AI games)
 document.addEventListener('DOMContentLoaded', function() {
-    if (isMultiplayerGame()) {
+    if (isMultiplayerGame() && !gameConfig.hasAiPlayer) {
         startMultiplayer();
+    }
+
+    if (gameConfig.hasAiPlayer && isCurrentPlayerAi()) {
+        // Small delay so the page finishes rendering
+        setTimeout(triggerAiMove, 800);
     }
 });
 
 // Handle a player dropping a piece
 async function drop(column) {
     const currentPlayer = parseInt(document.getElementById('currentPlayer').dataset.playerNumber);
+
+    if (isCurrentPlayerAi()) {
+        return; // AI turn, ignore human clicks
+    }
+
     if (isMultiplayer) {
         if (myPlayerNumber !== currentPlayer) {
             alert("Not your turn!");
@@ -222,6 +285,18 @@ async function drop(column) {
                 const result = await res.json();
                 updateBoard(result.board);
                 setCurrentPlayer(result.currentPlayer);
+
+                if (result.isFinished) {
+                    // Reload page for Human vs Human / Human vs AI to show game-over message
+                    location.reload();
+                    return;
+                }
+                
+                // Check if AI should make the next move
+                if (result.shouldTriggerAi && isCurrentPlayerAi()) {
+                    // Trigger AI move after a short delay
+                    setTimeout(triggerAiMove, 1000);
+                }
             } else {
                 showError("Move failed. Try again.");
             }
@@ -229,6 +304,25 @@ async function drop(column) {
             console.error(err);
             showError("Network error.");
         }
+    }
+}
+
+async function triggerAiMove() {
+    const res = await fetch(`?handler=AiMove&id=@Model.GameId`, { method: 'POST' });
+    const result = await res.json();
+
+    updateBoard(result.board);
+    setCurrentPlayer(result.currentPlayer);
+
+    if (!result.success || result.isFinished) {
+        // Reload the page to show game over message
+        location.reload();
+        return;
+    }
+
+    // AI vs AI loop
+    if (result.success && !result.isFinished && isCurrentPlayerAi()) {
+        setTimeout(triggerAiMove, 800);
     }
 }
 
@@ -251,6 +345,30 @@ function setCurrentPlayer(playerNumber) {
     const el = document.getElementById('currentPlayer');
     el.dataset.playerNumber = playerNumber;
     el.textContent = playerNumber === 1 ? 'Player 1' : 'Player 2';
+    
+    // Update AI indicators if needed
+    if (gameConfig.hasAiPlayer) {
+        const aiIndicator = document.querySelector('.badge.bg-warning');
+        if (aiIndicator) {
+            if (isCurrentPlayerAi()) {
+                aiIndicator.textContent = 'AI Thinking...';
+                aiIndicator.className = 'badge bg-warning animate-pulse';
+            } else {
+                aiIndicator.textContent = 'AI Game';
+                aiIndicator.className = 'badge bg-warning';
+            }
+        }
+        
+        // Update board interaction state when AI is thinking
+        const cells = document.querySelectorAll('.cell');
+        cells.forEach(cell => {
+            if (isCurrentPlayerAi()) {
+                cell.classList.add('ai-thinking');
+            } else {
+                cell.classList.remove('ai-thinking');
+            }
+        });
+    }
 }
 
 // Helpers for symbols and CSS
@@ -285,11 +403,13 @@ function getColorClass(playerNumber, prefix) {
 }
 
 // Display error messages
-function showError(msg) {
+function showError(msg, timeout = 3000) {
     const el = document.getElementById('errorMessage');
     el.textContent = msg;
     el.style.display = 'block';
-    setTimeout(() => el.style.display = 'none', 3000);
+    if (timeout > 0) {
+        setTimeout(() => el.style.display = 'none', timeout);
+    }
 }
 
 // Update multiplayer badge

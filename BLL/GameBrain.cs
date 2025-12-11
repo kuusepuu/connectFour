@@ -30,6 +30,8 @@ namespace BLL
 
         public ECellState GetCurrentPlayerCell() => Session.CurrentPlayer == 1 ? ECellState.Player1 : ECellState.Player2;
 
+        public int GetCurrentPlayer => Session.CurrentPlayer;
+
         public int GetMoveCount() => Session.MoveCount;
 
         public bool IsFinished() => Session.IsFinished;

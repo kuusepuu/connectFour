@@ -8,8 +8,11 @@ namespace WebApp.Hubs;
 public class GameHub : Hub
 {
     private readonly IRepository<GameSession> _sessionRepo;
-    private static readonly ConcurrentDictionary<string, List<string>> _gamePlayers
+
+    // gameId -> playerNumber (1 or 2) -> (playerId, connectionId)
+    private static readonly ConcurrentDictionary<string, Dictionary<int, (string? playerId, string? connectionId)>> _gamePlayers
         = new();
+
     private static readonly ConcurrentDictionary<string, bool> _multiplayerEnabled
         = new();
 
@@ -18,7 +21,7 @@ public class GameHub : Hub
         _sessionRepo = sessionRepo;
     }
 
-    public async Task JoinGame(string gameId)
+    public async Task JoinGame(string gameId, string playerId)
     {
         var session = await _sessionRepo.LoadAsync(gameId);
         if (session == null)
@@ -36,57 +39,70 @@ public class GameHub : Hub
 
         await Groups.AddToGroupAsync(Context.ConnectionId, gameId);
 
-        var players = _gamePlayers.GetOrAdd(gameId, _ => new List<string>());
+        var players = _gamePlayers.GetOrAdd(gameId, _ => new Dictionary<int, (string?, string?)>
+        {
+            {1, (null, null)},
+            {2, (null, null)}
+        });
 
         int playerNumber;
 
         lock (players)
         {
-            // Remove any existing connection for this client (reconnection scenario)
-            players.RemoveAll(id => id == Context.ConnectionId);
-            players.Add(Context.ConnectionId);
+            // Check if this playerId is already in a slot
+            var existingSlot = players.FirstOrDefault(p => p.Value.playerId == playerId).Key;
+            if (existingSlot != 0)
+            {
+                // Reconnect scenario: update connectionId
+                players[existingSlot] = (playerId, Context.ConnectionId);
+                playerNumber = existingSlot;
+            }
+            else
+            {
+                // Assign first empty slot
+                var emptySlot = players.FirstOrDefault(p => p.Value.playerId == null).Key;
+                if (emptySlot == 0)
+                {
+                    Clients.Caller.SendAsync("Error", "Game is full").Wait();
+                    return;
+                }
 
-            playerNumber = players.IndexOf(Context.ConnectionId) + 1;
+                players[emptySlot] = (playerId, Context.ConnectionId);
+                playerNumber = emptySlot;
+            }
         }
 
-        if (playerNumber > 2)
-        {
-            await Clients.Caller.SendAsync("Error", "Game is full");
-            return;
-        }
-
-        // Mark multiplayer as enabled when first player joins
+        // Mark multiplayer as enabled
         _multiplayerEnabled[gameId] = true;
 
-        // Ensure game is properly initialized
+        // Initialize game if first player
         if (session.CurrentPlayer == 0)
         {
-            session.CurrentPlayer = 1; // Start with player 1
+            session.CurrentPlayer = 1;
             await _sessionRepo.SaveAsync(session);
         }
 
+        // Send initial state to caller
         await Clients.Caller.SendAsync("GameJoined", new
         {
             board = session.ToJaggedArray(),
             currentPlayer = session.CurrentPlayer,
             isFinished = session.IsFinished,
             winner = session.Winner,
-            playerNumber = playerNumber
+            playerNumber
         });
 
         await Clients.Group(gameId).SendAsync("PlayerJoined", playerNumber);
-        
-        // Notify when game is ready to start
-        if (playerNumber == 2)
+
+        if (_gamePlayers[gameId].Count(p => p.Value.playerId != null) == 2)
         {
             await Clients.Group(gameId).SendAsync("GameReady", new
             {
-                message = "Game is ready! Player 2 has joined. " +
-                         (session.CurrentPlayer == 1 ? "Player 1's turn." : "Player 2's turn.")
+                message = $"Game is ready! " +
+                          (session.CurrentPlayer == 1 ? "Player 1's turn." : "Player 2's turn.")
             });
         }
-        
-        // Notify that multiplayer is now enabled
+
         await Clients.Group(gameId).SendAsync("MultiplayerEnabled", new
         {
             message = "Multiplayer mode is now active!"
@@ -95,17 +111,21 @@ public class GameHub : Hub
 
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
-        // Clean up when a client disconnects
         foreach (var gameId in _gamePlayers.Keys)
         {
             if (_gamePlayers.TryGetValue(gameId, out var players))
             {
                 lock (players)
                 {
-                    players.RemoveAll(id => id == Context.ConnectionId);
-                    
-                    // If no players left, mark multiplayer as disabled
-                    if (players.Count == 0)
+                    // Find which slot had this connectionId and clear it
+                    var slot = players.FirstOrDefault(p => p.Value.connectionId == Context.ConnectionId).Key;
+                    if (slot != 0)
+                    {
+                        players[slot] = (null, null);
+                    }
+
+                    // If no players left, remove game entry
+                    if (players.All(p => p.Value.playerId == null))
                     {
                         _multiplayerEnabled.TryRemove(gameId, out _);
                         _gamePlayers.TryRemove(gameId, out _);
@@ -117,7 +137,6 @@ public class GameHub : Hub
         await base.OnDisconnectedAsync(exception);
     }
 
-    // Make a move
     public async Task MakeMove(string gameId, int column)
     {
         var session = await _sessionRepo.LoadAsync(gameId);
@@ -126,12 +145,19 @@ public class GameHub : Hub
             await Clients.Caller.SendAsync("Error", "Invalid move");
             return;
         }
-        
+
         if (!_gamePlayers.TryGetValue(gameId, out var players))
             return;
 
-        var playerIndex = players.IndexOf(Context.ConnectionId);
-        var playerNumber = playerIndex + 1;
+        // Find which slot this connection is using
+        var slotEntry = players.FirstOrDefault(p => p.Value.connectionId == Context.ConnectionId);
+        if (slotEntry.Key == 0)
+        {
+            await Clients.Caller.SendAsync("Error", "Player not recognized");
+            return;
+        }
+
+        var playerNumber = slotEntry.Key;
 
         if (playerNumber != session.CurrentPlayer)
         {
@@ -152,10 +178,8 @@ public class GameHub : Hub
             session.Winner = null;
         }
 
-        // Persist game state
         await _sessionRepo.SaveAsync(session);
 
-        // Broadcast updated game state to all clients in the group
         await Clients.Group(gameId).SendAsync("GameStateChanged", new
         {
             board = session.ToJaggedArray(),

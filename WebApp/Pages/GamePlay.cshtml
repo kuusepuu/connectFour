@@ -106,6 +106,13 @@ let connection;
 let isMultiplayer = false;
 let myPlayerNumber = 0;
 
+// Ensure each browser tab has a unique playerId
+let playerId = sessionStorage.getItem('playerId');
+if (!playerId) {
+    playerId = crypto.randomUUID();
+    sessionStorage.setItem('playerId', playerId);
+}
+
 // Check if this is a multiplayer game (has multiplayer=true in URL)
 function isMultiplayerGame() {
     const urlParams = new URLSearchParams(window.location.search);
@@ -235,7 +242,7 @@ async function startMultiplayer() {
 
     try {
         await connection.start();
-        await connection.invoke("JoinGame", "@Model.GameId");
+        await connection.invoke("JoinGame", "@Model.GameId", playerId);
     } catch (err) {
         console.error(err);
         showError("Connection failed. Please try again.");

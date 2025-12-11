@@ -17,6 +17,18 @@ namespace BLL
             (1, 1),   // Diagonal down-right
             (1, -1)   // Diagonal up-right
         };
+        
+        private int DistanceToCenter(int col, int width, bool cylindrical)
+        {
+            int mid = width / 2;
+            int direct = Math.Abs(col - mid);
+
+            if (!cylindrical)
+                return direct;
+
+            // cylindrical: wrap around the edges
+            return Math.Min(direct, width - direct);
+        }
 
         public int GetBestMove(ECellState[,] board, GameConfiguration config, int player, int maxDepth = 6)
         {
@@ -50,8 +62,13 @@ namespace BLL
             int adaptiveDepth = GetAdaptiveDepth(board, config, maxDepth);
 
             // Move ordering
-            validMoves.Sort((a, b) => Math.Abs(a - config.BoardWidth / 2).CompareTo(Math.Abs(b - config.BoardWidth / 2)));
-
+            validMoves.Sort((a, b) =>
+                DistanceToCenter(a, config.BoardWidth, config.IsCylindrical)
+                    .CompareTo(
+                        DistanceToCenter(b, config.BoardWidth, config.IsCylindrical)
+                    )
+            );
+            
             int bestMove = validMoves[0];
             int bestScore = int.MinValue;
 
@@ -96,7 +113,6 @@ namespace BLL
             return count;
         }
         
-        //TODO: make actually adaptive
         private int GetAdaptiveDepth(ECellState[,] board, GameConfiguration config, int maxDepth)
         {
             int totalCells = config.BoardWidth * config.BoardHeight;
@@ -207,7 +223,11 @@ namespace BLL
                         for (int dx = -1; dx <= 1; dx++)
                         {
                             int nx = x + dx;
-                            if (nx >= 0 && nx < config.BoardWidth && board[nx, 0] == ECellState.Empty)
+
+                            if (config.IsCylindrical)
+                                nx = (nx + config.BoardWidth) % config.BoardWidth;
+
+                            if (nx >= 0 && nx < config.BoardWidth && board[nx,0] == ECellState.Empty)
                                 moves.Add(nx);
                         }
                     }
@@ -244,14 +264,27 @@ namespace BLL
         private List<ECellState> GetLine(ECellState[,] board, GameConfiguration config, int x, int y, int dx, int dy, int length)
         {
             var line = new List<ECellState>();
+
             for (int i = 0; i < length; i++)
             {
                 int nx = x + i * dx;
                 int ny = y + i * dy;
-                if (nx < 0 || nx >= config.BoardWidth || ny < 0 || ny >= config.BoardHeight)
+
+                // Horizontal wrap if cylindrical
+                if (config.IsCylindrical)
+                    nx = (nx + config.BoardWidth) % config.BoardWidth;
+
+                // Vertical wrapping is NOT used for gravity games
+                if (ny < 0 || ny >= config.BoardHeight)
                     break;
+
+                // Horizontal bounds only matter if NOT cylindrical
+                if (!config.IsCylindrical && (nx < 0 || nx >= config.BoardWidth))
+                    break;
+
                 line.Add(board[nx, ny]);
             }
+
             return line.Count == length ? line : new List<ECellState>();
         }
 

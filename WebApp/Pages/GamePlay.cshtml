@@ -100,6 +100,20 @@
     <a asp-page="/Index" class="btn btn-outline-danger w-25">Exit</a>
 </div>
 
+<div class="alert alert-info mb-3">
+    <h5>Game Rules</h5>
+    <ul class="mb-0">
+        <li>Players take turns dropping pieces into the columns.</li>
+        <li>The first to connect @Model.GameBrain.GetConfig().WinCondition in a row (vertically, horizontally, or diagonally) wins.</li>
+        @if (Model.GameBrain.GetConfig().IsCylindrical)
+        {
+            <li>The left and right edges of the board are connected.</li>
+        }
+        <li>If playing against AI, it will make moves automatically on its turn.</li>
+        <li>In multiplayer mode, share the link to allow a friend to join.</li>
+    </ul>
+</div>
+
 <script src="~/lib/signalr/signalr.js"></script>
 <script>
 let connection;

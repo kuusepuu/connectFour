@@ -139,12 +139,11 @@ async function startMultiplayer() {
         }
         return;
     }
-
-    //maybe, maybe not
-    /*// Update URL to include multiplayer=true parameter
+    
+    // Update URL to include multiplayer=true parameter
     const url = new URL(window.location.href);
     url.searchParams.set('multiplayer', 'true');
-    history.pushState({}, '', url.toString());*/
+    history.pushState({}, '', url.toString());
     
     isMultiplayer = true;
     updateMultiplayerStatus('Connecting...', 'bg-warning');

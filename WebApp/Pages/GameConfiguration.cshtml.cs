@@ -36,7 +36,6 @@ public class NewGameConfiguration : PageModel
         LoadColorOptions();
         return Page();
     }
-
     
     private void LoadColorOptions()
     {

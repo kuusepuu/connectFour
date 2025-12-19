@@ -188,4 +188,21 @@ public class GameHub : Hub
             winner = session.Winner
         });
     }
+    
+    /*public async Task SwapPlayers(string gameId)
+    {
+        if (!_gamePlayers.TryGetValue(gameId, out var players))
+            return;
+
+        lock (players)
+        {
+            var p1 = players[1];
+            var p2 = players[2];
+
+            players[1] = p2;
+            players[2] = p1;
+        }
+
+        await Clients.Group(gameId).SendAsync("PlayersSwapped");
+    }*/
 }

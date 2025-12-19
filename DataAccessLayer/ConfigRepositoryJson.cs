@@ -167,7 +167,7 @@ public class ConfigRepositoryJson : IRepository<GameConfiguration>
 
     private string GenerateDescriptiveFileName(GameConfiguration config)
     {
-        var safeShortId = SanitizeFileName(config.ShortId);
+        var safeShortId = SanitizeFileName(config.ToString());
         if (string.IsNullOrWhiteSpace(safeShortId))
             throw new ArgumentException("Configuration ShortId cannot be empty or contain only invalid characters.");
 

@@ -25,10 +25,10 @@ builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 // AddSingleton -  instance is created once
 // AddTransient - new instance is created every time
 // choose one: either EF based or file system based repo
-//builder.Services.AddScoped<IRepository<GameConfiguration>, ConfigRepositoryEF>();
-//builder.Services.AddScoped<IRepository<GameSession>, SessionRepositoryEF>();
-builder.Services.AddScoped<IRepository<GameConfiguration>, ConfigRepositoryJson>();
-builder.Services.AddScoped<IRepository<GameSession>, SessionRepositoryJson>();
+builder.Services.AddScoped<IRepository<GameConfiguration>, ConfigRepositoryEF>();
+builder.Services.AddScoped<IRepository<GameSession>, SessionRepositoryEF>();
+//builder.Services.AddScoped<IRepository<GameConfiguration>, ConfigRepositoryJson>();
+//builder.Services.AddScoped<IRepository<GameSession>, SessionRepositoryJson>();
 
 
 
